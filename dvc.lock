@@ -1,0 +1,35 @@
+schema: '2.0'
+stages:
+  inventaire:
+    cmd: python scripts/inventaire.py
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 8b220a4acf4f2dd9da00876a61fd4c78.dir
+      size: 4607222980
+      nfiles: 25235
+    - path: scripts/inventaire.py
+      hash: md5
+      md5: 47f624058265c8fcfe303b4937091693
+      size: 3970
+    outs:
+    - path: data/inventaire.csv
+      hash: md5
+      md5: 2da66c66497888b180b46319884d5780
+      size: 1070685
+  decoupage:
+    cmd: python scripts/decoupage.py
+    deps:
+    - path: data/inventaire.csv
+      hash: md5
+      md5: 2da66c66497888b180b46319884d5780
+      size: 1070685
+    - path: scripts/decoupage.py
+      hash: md5
+      md5: 12601ba27d9d437192e012f0a49bb965
+      size: 2197
+    outs:
+    - path: data/splits.csv
+      hash: md5
+      md5: 3f5eff9d37bb027918ac8fc6069a17f7
+      size: 1148036

@@ -1,0 +1,16 @@
+stages:
+  inventaire:
+    cmd: python scripts/inventaire.py
+    deps:
+      - scripts/inventaire.py
+      - data/raw
+    outs:
+      - data/inventaire.csv
+
+  decoupage:
+    cmd: python scripts/decoupage.py
+    deps:
+      - scripts/decoupage.py
+      - data/inventaire.csv
+    outs:
+      - data/splits.csv

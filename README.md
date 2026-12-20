@@ -153,7 +153,7 @@ système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
 | Dents | Dental OPG XRAY Dataset, partie classification | 517 | 231 radios | CC BY 4.0 |
 | **Total** | | **13 860** | | |
 
-Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui produit
+Ces chiffres viennent de l'inventaire (`scripts/inventaire.py`), qui produit
 `data/inventaire.csv` : une ligne par image, avec le jeu, le chemin, l'étiquette et le patient.
 
 ### Répartition des étiquettes
@@ -248,8 +248,8 @@ reconnaît le patient au lieu d'apprendre la maladie, et le score de test est fa
   et **par étiquette** (chaque groupe garde les mêmes proportions de chaque classe). La graine
   du tirage est fixée (42), donc le découpage est toujours le même.
 
-Le notebook `notebooks/02_decoupage.ipynb` produit `data/splits.csv` : l'inventaire avec une
-colonne `split` en plus. Le routeur et les modules utilisent ce même fichier, donc une image de
+Le script `scripts/decoupage.py` produit `data/splits.csv` : l'inventaire avec une colonne
+`split` en plus (voir la partie 4 pour le lancer). Le routeur et les modules utilisent ce même fichier, donc une image de
 test reste une image de test partout.
 
 | Type | Train | Val | Test |
@@ -346,6 +346,43 @@ cd -
 
 Une fois les dossiers vérifiés, les archives `.zip` peuvent être supprimées pour gagner de la place.
 
+### Produire l'inventaire et le découpage
+
+Une seule commande, depuis la racine du dépôt :
+
+```bash
+pip install dvc
+dvc repro
+```
+
+DVC lance le pipeline décrit dans `dvc.yaml` :
+
+```
+data/raw/ ──> inventaire ──> data/inventaire.csv ──> decoupage ──> data/splits.csv
+```
+
+| Étape | Script | Produit |
+| --- | --- | --- |
+| `inventaire` | `scripts/inventaire.py` | `data/inventaire.csv` : une ligne par image (jeu, chemin, étiquette, patient) |
+| `decoupage` | `scripts/decoupage.py` | `data/splits.csv` : la même chose, avec le groupe train, val ou test |
+
+Le fichier `dvc.lock` (dans Git) garde l'empreinte des données brutes, des scripts et des fichiers
+produits. Il prouve quel `splits.csv` vient de quelles données et de quel code. Avec les mêmes
+données brutes, `dvc repro` redonne exactement le même découpage.
+
+Pour vérifier que tout est à jour :
+
+```bash
+dvc status        # doit répondre : Data and pipelines are up to date.
+```
+
+Si un script ou une donnée brute change, `dvc status` le signale, et `dvc repro` relance
+seulement les étapes concernées.
+
+**Scripts et notebooks :** les notebooks (`notebooks/`) expliquent comment les données ont été
+explorées et pourquoi chaque choix a été fait. Les scripts (`scripts/`) produisent les fichiers.
+En cas de changement, c'est le script qu'on modifie : **les scripts font foi.**
+
 ### Arborescence obtenue
 
 ```
@@ -399,6 +436,8 @@ data/raw/
 | `.github/workflows/` | Les vérifications lancées à chaque pull request |
 | `docs/` | La présentation du projet et de l'architecture |
 | `notebooks/` | L'exploration des données : inventaire (`01_inventaire.ipynb`) et découpage (`02_decoupage.ipynb`) |
+| `scripts/` | Les scripts du pipeline de données : `inventaire.py` et `decoupage.py` |
+| `dvc.yaml`, `dvc.lock` | Le pipeline DVC et l'empreinte de ses entrées et sorties |
 | `data/` | Les images et les découpages (pas dans Git) |
 | `models/` | Les modèles entraînés (pas dans Git) |
 | `logs/` | Le journal des prédictions (pas dans Git) |
