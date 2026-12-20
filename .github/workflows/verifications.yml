@@ -1,0 +1,42 @@
+name: Vérifications
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verifications:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt ruff
+
+      - name: Ruff
+        run: ruff check --select E9,F app ui tests
+
+      - name: Tests
+        run: pytest -q
+
+      - name: Pas de radio dans Git
+        run: |
+          interdits=$(
+            git ls-files | grep -E '^data/'
+            git ls-files | grep -v '^docs/' | grep -iE '\.(dcm|png|jpg|jpeg|tif|tiff|bmp|nii)$'
+          ) || true
+          if [ -n "$interdits" ]; then
+            echo "Fichiers interdits dans Git :"
+            echo "$interdits"
+            exit 1
+          fi
+
+      - name: Licence présente
+        run: test -f LICENSE
