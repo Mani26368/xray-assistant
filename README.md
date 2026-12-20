@@ -242,8 +242,25 @@ Les images sont réparties en trois groupes : entraînement (le modèle apprend)
 **Règle : un même patient ne doit jamais se trouver dans deux groupes.** Sinon, le modèle
 reconnaît le patient au lieu d'apprendre la maladie, et le score de test est faussé.
 
-- **Genou :** on garde le découpage Kaggle, déjà fait par patient.
-- **Thorax, os, colonne, dents :** on fait notre propre découpage, à partir de `data/inventaire.csv`.
+- **Genou :** on garde le découpage Kaggle, déjà fait par patient (environ 70 / 10 / 20).
+- **Thorax, os, colonne, dents :** notre propre découpage, 70 % train, 15 % val, 15 % test.
+  Le tirage se fait **par patient** (toutes les images d'un patient vont dans le même groupe)
+  et **par étiquette** (chaque groupe garde les mêmes proportions de chaque classe). La graine
+  du tirage est fixée (42), donc le découpage est toujours le même.
+
+Le notebook `notebooks/02_decoupage.ipynb` produit `data/splits.csv` : l'inventaire avec une
+colonne `split` en plus. Le routeur et les modules utilisent ce même fichier, donc une image de
+test reste une image de test partout.
+
+| Type | Train | Val | Test |
+| --- | --- | --- | --- |
+| Thorax | 464 | 99 | 99 |
+| Os | 2 857 | 613 | 613 |
+| Genou | 5 778 | 826 | 1 656 |
+| Colonne | 236 | 51 | 51 |
+| Dents | 369 | 70 | 78 |
+
+Contrôle : aucun patient n'a d'images dans deux groupes.
 Le découpage est enregistré dans `data/splits/` et versionné avec DVC, pour que tout le monde
 entraîne sur les mêmes groupes.
 
@@ -355,7 +372,9 @@ data/raw/
 - **Les dents** : 517 images pour seulement 231 radios, et 178 radios ont plusieurs étiquettes.
   Le module dents doit choisir : garder une seule étiquette par radio, ou en prédire plusieurs.
 - **Classes déséquilibrées dans les jeux** : 1 fracture pour environ 5 os sains, très peu de
-  genoux en grade 4, seulement 13 dents fracturées.
+  genoux en grade 4, seulement 13 dents fracturées. Ces petites classes n'ont que quelques
+  images en validation et en test (1 seule dent fracturée en test), donc leurs scores ne veulent
+  presque rien dire.
 - **Le routeur peut tricher.** Chaque type de radio vient d'une seule source (un hôpital, un
   appareil, un format). Le routeur risque d'apprendre à reconnaître la source plutôt que la
   partie du corps. Pour le limiter, toutes les images passent en niveaux de gris et à la même
@@ -379,7 +398,7 @@ data/raw/
 | `tests/` | Les tests automatiques |
 | `.github/workflows/` | Les vérifications lancées à chaque pull request |
 | `docs/` | La présentation du projet et de l'architecture |
-| `notebooks/` | L'exploration des données (`01_inventaire.ipynb`) |
+| `notebooks/` | L'exploration des données : inventaire (`01_inventaire.ipynb`) et découpage (`02_decoupage.ipynb`) |
 | `data/` | Les images et les découpages (pas dans Git) |
 | `models/` | Les modèles entraînés (pas dans Git) |
 | `logs/` | Le journal des prédictions (pas dans Git) |
