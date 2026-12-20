@@ -144,13 +144,27 @@ système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
 
 ### Vue d'ensemble
 
-| Type | Jeu | Images utilisées | Classes | Licence |
+| Type | Jeu | Images | Patients | Licence |
 | --- | --- | --- | --- | --- |
-| Thorax | NLM Shenzhen | 662 | normal, tuberculose | Conditions du ReadMe NLM |
-| Os | FracAtlas | 4 083 | fracture, pas de fracture | CC BY 4.0 |
-| Genou | Knee Osteoarthritis Severity Grading (version Kaggle) | 8 260 | grades d'arthrose 0 à 4 | CC BY 4.0 |
-| Colonne | Spine X-ray dataset (Fraiwan et al.) | 338 | normal (71), spondylolisthésis (79), scoliose (188) | CC BY 4.0 |
-| Dents | Dental OPG XRAY Dataset, partie classification | 517 | 6 classes | CC BY 4.0 |
+| Thorax | NLM Shenzhen | 662 | 662 | Conditions du ReadMe NLM |
+| Os | FracAtlas | 4 085 | pas d'identifiant | CC BY 4.0 |
+| Genou | Knee Osteoarthritis Severity Grading (version Kaggle) | 8 260 | 4 130 | CC BY 4.0 |
+| Colonne | Spine X-ray dataset (Fraiwan et al.) | 338 | 338 | CC BY 4.0 |
+| Dents | Dental OPG XRAY Dataset, partie classification | 517 | 231 radios | CC BY 4.0 |
+| **Total** | | **13 862** | | |
+
+Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui produit
+`data/inventaire.csv` : une ligne par image, avec le jeu, le chemin, l'étiquette et le patient.
+
+### Répartition des étiquettes
+
+| Type | Étiquettes et nombre d'images |
+| --- | --- |
+| Thorax | normal 326 · tuberculose 336 |
+| Os | fracture 719 · pas de fracture 3 366 |
+| Genou | KL 0 : 3 253 · KL 1 : 1 495 · KL 2 : 2 175 · KL 3 : 1 086 · KL 4 : 251 |
+| Colonne | normal 71 · spondylolisthésis 79 · scoliose 188 |
+| Dents | saine 223 · carie 119 · incluse 87 · couronne ou racine détruite 52 · infection 23 · fracturée 13 |
 
 ### Thorax : NLM Shenzhen
 
@@ -169,6 +183,8 @@ système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
 - **Étiquette :** le dossier de l'image, `images/Fractured` ou `images/Non_fractured`.
 - **Ce qu'on n'utilise pas :** les dossiers `Annotations` (contours et boîtes des fractures)
   et `Utilities`. Ils servent à la détection, pas à la classification.
+- **Écart avec la source :** la publication annonce 4 083 images, nous en comptons 4 085.
+  Un même nom d'image apparaît deux fois ; ces doublons sont repérés dans l'inventaire.
 
 ### Genou : Knee Osteoarthritis Severity Grading
 
@@ -176,7 +192,9 @@ système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
   (grade KL, de 0 = sain à 4 = sévère). Les images viennent de l'étude américaine OAI.
 - **Étiquette :** le dossier de l'image, `0` à `4`, dans `train/`, `val/` et `test/`.
 - **Patient :** le nom du fichier, par exemple `9964731L.png`. Le numéro identifie le patient,
-  la lettre le côté (L = gauche, R = droit). Un même patient peut donc avoir deux images.
+  la lettre le côté (L = gauche, R = droit). Chacun des 4 130 patients a exactement deux images.
+- **Découpage :** le découpage train / val / test fourni par Kaggle est conservé. L'inventaire
+  a vérifié qu'aucun patient n'est réparti dans deux groupes.
 - **Pourquoi la version Kaggle :** le jeu complet publié par Chen pèse 6,68 Go. La version
   Kaggle pèse 212 Mo, contient les mêmes grades, et les images sont déjà recadrées sur le genou
   en 224 × 224 pixels. Pour une démonstration, cet échantillon suffit.
@@ -201,6 +219,10 @@ système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
 - **Pourquoi la partie classification :** le jeu existe aussi en version « détection »
   (des boîtes autour des dents malades). Nos modèles classent une image entière, donc nous
   utilisons la version classification.
+- **Une radio, plusieurs classes :** les 517 images viennent de 231 radios panoramiques
+  (la source en annonce 232). Une radio de toute la mâchoire peut montrer plusieurs problèmes,
+  donc 178 radios sur 231 apparaissent dans plusieurs classes. Toutes les images d'une même radio
+  partagent le même identifiant et restent dans le même groupe au découpage.
 - **Ce qu'on n'utilise pas :** le dossier `Dental OPG (Object Detection)`, et en particulier
   ses images augmentées (des copies retournées ou tournées des originales).
 
@@ -211,6 +233,9 @@ Les images sont réparties en trois groupes : entraînement (le modèle apprend)
 
 **Règle : un même patient ne doit jamais se trouver dans deux groupes.** Sinon, le modèle
 reconnaît le patient au lieu d'apprendre la maladie, et le score de test est faussé.
+
+- **Genou :** on garde le découpage Kaggle, déjà fait par patient.
+- **Thorax, os, colonne, dents :** on fait notre propre découpage, à partir de `data/inventaire.csv`.
 Le découpage est enregistré dans `data/splits/` et versionné avec DVC, pour que tout le monde
 entraîne sur les mêmes groupes.
 
@@ -287,7 +312,7 @@ cd data/raw/dents && unzip -q "Dental OPG XRAY Dataset.zip" && cd -
 ```bash
 cd data/raw
 echo "thorax  : $(find thorax/shenzhen -iname '*.png' | wc -l)   (attendu : 662)"
-echo "os      : $(find os/FracAtlas/images -type f | wc -l)   (attendu : 4083)"
+echo "os      : $(find os/FracAtlas/images -type f | wc -l)   (attendu : 4085)"
 echo "genou   : $(find genou/train genou/val genou/test -iname '*.png' | wc -l)   (attendu : 8260)"
 echo "colonne : $(find colonne/xkt857dsxk-1/ImagesOriginalSize -type f | wc -l)   (attendu : 338)"
 echo "dents   : $(find 'dents/Dental OPG XRAY Dataset/Dental OPG (Classification)' -type f | wc -l)   (attendu : 517)"
@@ -319,8 +344,10 @@ data/raw/
 - **Le genou utilise une version recadrée**, pas les radiographies d'origine.
 - **Pas d'identifiant patient pour l'os, la colonne et les dents.** Le découpage se fait par
   image. On ne peut donc pas garantir qu'un même patient n'est pas dans deux groupes.
-- **Les dents** : les 517 images de classification viennent d'un petit nombre de radios
-  panoramiques. Plusieurs images peuvent venir de la même personne.
+- **Les dents** : 517 images pour seulement 231 radios, et 178 radios ont plusieurs étiquettes.
+  Le module dents doit choisir : garder une seule étiquette par radio, ou en prédire plusieurs.
+- **Classes déséquilibrées dans les jeux** : 1 fracture pour environ 5 os sains, très peu de
+  genoux en grade 4, seulement 13 dents fracturées.
 - **Le routeur peut tricher.** Chaque type de radio vient d'une seule source (un hôpital, un
   appareil, un format). Le routeur risque d'apprendre à reconnaître la source plutôt que la
   partie du corps. Pour le limiter, toutes les images passent en niveaux de gris et à la même
@@ -344,6 +371,7 @@ data/raw/
 | `tests/` | Les tests automatiques |
 | `.github/workflows/` | Les vérifications lancées à chaque pull request |
 | `docs/` | La présentation du projet et de l'architecture |
+| `notebooks/` | L'exploration des données (`01_inventaire.ipynb`) |
 | `data/` | Les images et les découpages (pas dans Git) |
 | `models/` | Les modèles entraînés (pas dans Git) |
 | `logs/` | Le journal des prédictions (pas dans Git) |
