@@ -1,145 +1,395 @@
 # Assistant IA multi-radiographies
 
-Démonstration technique, non clinique. Un routeur reconnaît le type de radio, l'envoie au modèle
-spécialisé correspondant, puis affiche le résultat avec sa confiance et une carte de chaleur Grad-CAM.
-Le médecin garde toujours la décision.
+Un assistant qui aide le médecin à lire une radiographie. Il reconnaît d'abord le type de radio
+(thorax, os, genou, colonne ou dents), puis l'envoie au modèle spécialisé de ce type. Le résultat
+est affiché avec un score de confiance et une carte de chaleur qui montre la zone regardée par le modèle.
 
-Projet de groupe du cours « Déploiement de modèles IA » (M2 IAMD), équipe de 4, sur 5 jours.
+> **Démonstration technique, non clinique.** Le système ne pose pas de diagnostic.
+> Le médecin garde toujours la décision.
 
-## Lancer le projet
+Projet de groupe du cours « Déploiement de modèles IA » (M2 IAMD, Université de Djibouti),
+équipe de 4.
 
-Avec Docker (API sur le port 8000, interface sur le port 8501) :
+---
 
-```bash
-docker compose up --build
+## Sommaire
+
+1. [Comment ça marche](#1-comment-ça-marche)
+2. [Reproduire le dépôt](#2-reproduire-le-dépôt)
+3. [Les données](#3-les-données)
+4. [Reproduire les données](#4-reproduire-les-données)
+5. [Limites](#5-limites)
+6. [Organisation du dépôt](#6-organisation-du-dépôt)
+7. [Règles de travail](#7-règles-de-travail)
+8. [Citations et licence](#8-citations-et-licence)
+
+---
+
+## 1. Comment ça marche
+
+Le système fonctionne en deux temps.
+
+1. **Le routeur** regarde l'image et dit de quel type de radio il s'agit.
+2. **Le modèle spécialisé** de ce type donne le résultat.
+
+Si le routeur n'est pas assez sûr de lui (confiance sous 60 %), le système répond
+« type de radio non reconnu » au lieu de risquer une erreur.
+
+```
+Image ──> API ──> Routeur ──┬──> Modèle thorax ──┐
+                            ├──> Modèle os ──────┤
+                            ├──> Modèle genou ───┼──> Résultat + confiance + carte de chaleur
+                            ├──> Modèle colonne ─┤
+                            └──> Modèle dents ───┘
+                            │
+                            └──> « type inconnu » si le routeur n'est pas sûr
 ```
 
-Sans Docker :
+Ce que chaque modèle répond :
+
+| Type | Réponse du modèle |
+| --- | --- |
+| Thorax | Normal ou tuberculose |
+| Os | Fracture ou pas de fracture |
+| Genou | Gravité de l'arthrose, en 3 niveaux |
+| Colonne | Normale, spondylolisthésis (vertèbre qui a glissé) ou scoliose (colonne tordue) |
+| Dents | Saine, carie, dent incluse, infection, dent fracturée, couronne ou racine détruite |
+
+Pourquoi un routeur et plusieurs modèles ? Un seul modèle qui fait tout est difficile à
+améliorer. Avec un modèle par type, on peut ajouter ou remplacer un modèle sans toucher aux autres.
+
+**État actuel :** l'API, l'interface, Docker, les tests et la CI fonctionnent avec des
+**faux modèles** (`backend: mock` dans `modules.yaml`). Ils donnent une réponse fixe pour une
+même image, ce qui permet de tout tester avant que les vrais modèles soient entraînés.
+
+---
+
+## 2. Reproduire le dépôt
+
+### Ce qu'il faut sur la machine
+
+- Git
+- Python 3.11
+- Docker et Docker Compose (seulement pour lancer avec Docker)
+
+### Récupérer le code
 
 ```bash
+git clone https://github.com/Mani26368/xray-assistant.git
+cd xray-assistant
+```
+
+### Installer les dépendances
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements-dev.txt
-uvicorn app.main:app --reload
-API_URL=http://localhost:8000 streamlit run ui/streamlit_app.py
 ```
 
-Tests :
+### Vérifier que tout marche
 
 ```bash
 pytest
 ```
 
-## Architecture
+Les 6 tests doivent passer. Ils n'ont pas besoin des données : ils utilisent les faux modèles.
 
-Un routeur reçoit chaque radiographie et choisit le module correspondant au type de radio.
-Chaque module est un modèle spécialisé. Si le routeur n'est pas assez sûr, le système renvoie
-« type inconnu » au lieu de répondre.
+### Lancer l'application
 
-```
-Image ──> API FastAPI ──> Routeur ──┬──> Module thorax ──┐
-                                    ├──> Module os ──────┤──> Résultat
-                                    ├──> Module genou ───┤    (type, diagnostic,
-                                    ├──> Module colonne ─┤     confiance, Grad-CAM)
-                                    └──> Module dents ───┘
-                                    │
-                                    └──> « type inconnu » si confiance < seuil
+**Avec Docker** (le plus simple) :
+
+```bash
+docker compose up --build
 ```
 
-| Composant | Rôle | Fichier |
-| --- | --- | --- |
-| API | Reçoit l'image, renvoie le résultat | `app/main.py` |
-| Routeur | Identifie le type de radio | `app/predictors.py`, `modules.yaml` |
-| Modules | Un modèle par type, avec son seuil de confiance | `app/predictors.py`, `modules.yaml` |
-| Carte de chaleur | Grad-CAM, zone qui a pesé dans la décision | `app/heatmap.py` |
-| Interface | Affichage pour le médecin | `ui/streamlit_app.py` |
-| Journal | Prédictions, confiances, temps de réponse | `logs/` |
-| Données | Images et découpages, non versionnés | `data/` |
-| Modèles | Fichiers entraînés, non versionnés | `models/` |
+**Sans Docker**, dans deux terminaux :
 
-Ajouter un type de radio consiste à ajouter un bloc dans `modules.yaml` et à fournir son modèle.
+```bash
+# Terminal 1 : l'API
+uvicorn app.main:app --reload
 
-Les modèles sont actuellement des faux modèles (`backend: mock`), pour développer l'API et
-l'interface sans attendre l'entraînement.
+# Terminal 2 : l'interface
+API_URL=http://localhost:8000 streamlit run ui/streamlit_app.py
+```
 
-## Règles du dépôt
+Puis ouvrir :
 
-- Aucune image de radio dans Git. Le dossier `data/` est ignoré.
-- Travail sur des branches `feature/...`, fusion dans `main` par pull request, tests verts.
-- Message de commit court, au présent (par exemple « Ajoute le module genou »).
+| Adresse | Ce qu'on y trouve |
+| --- | --- |
+| http://localhost:8501 | L'interface : on charge une radio et on clique sur « Analyser » |
+| http://localhost:8000/docs | La documentation de l'API, pour la tester directement |
 
-## Données
+### Ce que fait l'API
+
+| Route | Rôle |
+| --- | --- |
+| `GET /health` | Vérifie que l'API répond |
+| `GET /modules` | Liste les modèles, leurs étiquettes, seuils et versions |
+| `POST /predict` | Reçoit une image, renvoie le type de radio, le résultat, la confiance et la carte de chaleur |
+| `POST /reload` | Relit `modules.yaml` sans redémarrer (utile pour changer de version de modèle) |
+
+Chaque prédiction est notée dans `logs/predictions.jsonl` (date, type, résultat, confiance,
+temps de réponse).
+
+---
+
+## 3. Les données
+
+Les radiographies **ne sont pas dans le dépôt** : leurs licences interdisent de les republier,
+et elles sont trop lourdes pour Git. Chacun les télécharge depuis la source (voir partie 4).
+
+Nous avons choisi **un petit jeu public par type de radio**. Le but est de montrer que le
+système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
 
 ### Vue d'ensemble
 
-| Type | Jeu | Source | Licence | Contenu téléchargé |
+| Type | Jeu | Images utilisées | Classes | Licence |
 | --- | --- | --- | --- | --- |
-| Thorax | NLM Shenzhen, dossier `CXR_png` | Lister Hill / NLM, data.lhncbc.nlm.nih.gov | Conditions du ReadMe NLM | 662 fichiers PNG |
-| Os | FracAtlas | Figshare, doi:10.6084/m9.figshare.22363012 | CC BY 4.0 | 12 261 fichiers |
-| Genou | Knee Osteoarthritis Dataset with Severity Grading, Kaggle `shashwatwork` | Dérivé de Chen 2018, doi:10.17632/56rmx5bjcr.1 | CC BY 4.0 | 9 787 fichiers |
-| Colonne | Spine X-ray dataset (scoliose, spondylolisthésis, normal) | Mendeley, doi:10.17632/xkt857dsxk.1 | CC BY 4.0 | 7 fichiers |
-| Dents | Dental OPG XRAY Dataset | Mendeley, doi:10.17632/c4hhrkxytw | CC BY 4.0 | 2 188 fichiers |
+| Thorax | NLM Shenzhen | 662 | normal, tuberculose | Conditions du ReadMe NLM |
+| Os | FracAtlas | 4 083 | fracture, pas de fracture | CC BY 4.0 |
+| Genou | Knee Osteoarthritis Severity Grading (version Kaggle) | 8 260 | grades d'arthrose 0 à 4 | CC BY 4.0 |
+| Colonne | Spine X-ray dataset (Fraiwan et al.) | 338 | normal (71), spondylolisthésis (79), scoliose (188) | CC BY 4.0 |
+| Dents | Dental OPG XRAY Dataset, partie classification | 517 | 6 classes | CC BY 4.0 |
 
-Les comptes sont les fichiers présents dans chaque dossier, tels que relevés par `find`. Ils incluent
-annotations, métadonnées et images augmentées.
+### Thorax : NLM Shenzhen
+
+- **Ce que c'est :** radiographies du thorax de l'hôpital de Shenzhen (Chine), publiées par la
+  National Library of Medicine (États-Unis).
+- **Étiquette :** dans le nom du fichier. `CHNCXR_0137_0.png` se termine par `0` (normal),
+  `CHNCXR_0508_1.png` par `1` (tuberculose).
+- **Patient :** le numéro du fichier (`0137`) correspond à un patient.
+- **Pourquoi Shenzhen seul :** le jeu prévu au départ réunissait Montgomery et Shenzhen.
+  Shenzhen à lui seul apporte 662 images, ce qui suffit pour une démonstration. Montgomery
+  (138 images) n'apportait pas assez pour justifier un second téléchargement image par image.
+
+### Os : FracAtlas
+
+- **Ce que c'est :** radiographies de mains, jambes, hanches et épaules, avec et sans fracture.
+- **Étiquette :** le dossier de l'image, `images/Fractured` ou `images/Non_fractured`.
+- **Ce qu'on n'utilise pas :** les dossiers `Annotations` (contours et boîtes des fractures)
+  et `Utilities`. Ils servent à la détection, pas à la classification.
+
+### Genou : Knee Osteoarthritis Severity Grading
+
+- **Ce que c'est :** radiographies du genou classées selon la gravité de l'arthrose
+  (grade KL, de 0 = sain à 4 = sévère). Les images viennent de l'étude américaine OAI.
+- **Étiquette :** le dossier de l'image, `0` à `4`, dans `train/`, `val/` et `test/`.
+- **Patient :** le nom du fichier, par exemple `9964731L.png`. Le numéro identifie le patient,
+  la lettre le côté (L = gauche, R = droit). Un même patient peut donc avoir deux images.
+- **Pourquoi la version Kaggle :** le jeu complet publié par Chen pèse 6,68 Go. La version
+  Kaggle pèse 212 Mo, contient les mêmes grades, et les images sont déjà recadrées sur le genou
+  en 224 × 224 pixels. Pour une démonstration, cet échantillon suffit.
+- **Pourquoi 3 classes dans le modèle :** le grade 4 est très rare. Les 5 grades sont regroupés
+  en 3 niveaux (`kl_0_1`, `kl_2`, `kl_3_4`) pour que chaque classe ait assez d'images.
+- **Ce qu'on n'utilise pas :** le dossier `auto_test/`, qui reprend des images déjà présentes ailleurs.
+
+### Colonne : Spine X-ray dataset
+
+- **Ce que c'est :** radiographies de la colonne vertébrale de 338 personnes.
+- **Étiquette :** le dossier de l'image, `NormalFinal`, `SpondFinal` ou `ScolFinal`.
+- **Particularité :** l'archive contient d'autres archives. Seule `ImagesOriginalSize.zip`
+  est utilisée. Les autres (`227.zip`, `256.zip`, `299.zip`) sont les mêmes images
+  redimensionnées.
+- **Attention :** les extensions sont mélangées (`.jpg`, `.JPG`, `.png`). Le code doit les lire
+  sans tenir compte des majuscules.
+
+### Dents : Dental OPG XRAY Dataset
+
+- **Ce que c'est :** radiographies panoramiques des dents (toute la mâchoire sur une image).
+- **Étiquette :** le dossier de l'image dans `Dental OPG (Classification)`, un dossier par classe.
+- **Pourquoi la partie classification :** le jeu existe aussi en version « détection »
+  (des boîtes autour des dents malades). Nos modèles classent une image entière, donc nous
+  utilisons la version classification.
+- **Ce qu'on n'utilise pas :** le dossier `Dental OPG (Object Detection)`, et en particulier
+  ses images augmentées (des copies retournées ou tournées des originales).
+
+### Découpage entraînement, validation et test
+
+Les images sont réparties en trois groupes : entraînement (le modèle apprend), validation
+(on règle le modèle) et test (on mesure le résultat final).
+
+**Règle : un même patient ne doit jamais se trouver dans deux groupes.** Sinon, le modèle
+reconnaît le patient au lieu d'apprendre la maladie, et le score de test est faussé.
+Le découpage est enregistré dans `data/splits/` et versionné avec DVC, pour que tout le monde
+entraîne sur les mêmes groupes.
+
+---
+
+## 4. Reproduire les données
+
+À faire depuis la racine du dépôt. Tous les fichiers vont dans `data/raw/<type>/`.
+
+### Préparer les dossiers
+
+```bash
+mkdir -p data/raw/{thorax/shenzhen,os,genou,colonne,dents}
+```
 
 ### Thorax
 
-- Jeu : NLM Shenzhen, dossier `CXR_png`, téléchargé depuis
-  https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/Shenzhen-Hospital-CXR-Set/CXR_png/
-- Rangement : `data/raw/thorax/shenzhen/`
-- Montgomery n'est pas utilisé.
-- Conditions d'utilisation : `NLM-ChinaCXRSet-ReadMe.docx`, disponible dans le dossier source.
+1. Ouvrir dans le navigateur :
+   https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/Shenzhen-Hospital-CXR-Set/CXR_png/
+2. Le serveur bloque les téléchargements par script (`wget` et `curl` reçoivent une erreur 403).
+   Il faut passer par le navigateur. Une extension qui télécharge tous les liens d'une page,
+   comme DownThemAll, évite de cliquer 662 fois.
+3. Enregistrer les 662 fichiers `.png` dans `data/raw/thorax/shenzhen/`.
+4. Lire les conditions d'utilisation dans `NLM-ChinaCXRSet-ReadMe.docx`, dans le dossier parent
+   de la même page.
 
 ### Os
 
-- Jeu : FracAtlas, téléchargé depuis Figshare (archive `FracAtlas.zip`).
-- Rangement : `data/raw/os/`, décompressé sur place.
-- Contenu : images radiographiques, annotations de fractures (masques et boîtes), fichier `dataset.csv`.
+1. Télécharger `FracAtlas.zip` depuis https://doi.org/10.6084/m9.figshare.22363012
+2. Décompresser :
+
+```bash
+mv ~/Downloads/FracAtlas.zip data/raw/os/
+cd data/raw/os && unzip -q FracAtlas.zip && cd -
+```
 
 ### Genou
 
-- Jeu : version Kaggle de `shashwatwork`, archive `KneeOsteoarthritis.zip` (212 Mo).
-- Rangement : `data/raw/genou/`, décompressé sur place.
-- Contenu : radiographies recadrées en 224×224 pixels, répartition en `train/`, `val/`, `test/`
-  et `auto_test/`, dossiers par grade KL de 0 à 4.
-- Ce jeu est une version dérivée du jeu complet de Chen (Mendeley, 6,68 Go), qui contient les mêmes
-  grades KL 0 à 4, issus de l'OAI.
+1. Créer un compte Kaggle (gratuit).
+2. Télécharger le jeu depuis
+   https://www.kaggle.com/datasets/shashwatwork/knee-osteoarthritis-dataset-with-severity
+3. Décompresser :
+
+```bash
+mv ~/Downloads/KneeOsteoarthritis.zip data/raw/genou/
+cd data/raw/genou && unzip -q KneeOsteoarthritis.zip && cd -
+```
 
 ### Colonne
 
-- Jeu : archive `xkt857dsxk-1.zip` téléchargée depuis Mendeley.
-- Rangement : `data/raw/colonne/`, décompressé sur place.
-- Classes : normal (71 sujets), spondylolisthésis (79), scoliose (188).
+1. Télécharger l'archive depuis https://data.mendeley.com/datasets/xkt857dsxk/1
+   (bouton « Download All »).
+2. Décompresser les deux niveaux d'archives :
+
+```bash
+mv ~/Downloads/xkt857dsxk-1.zip data/raw/colonne/
+cd data/raw/colonne && unzip -q xkt857dsxk-1.zip
+cd xkt857dsxk-1 && unzip -q ImagesOriginalSize.zip -d ImagesOriginalSize && cd ../../../..
+```
 
 ### Dents
 
-- Jeu : archive `Dental OPG XRAY Dataset.zip` téléchargée depuis Mendeley.
-- Rangement : `data/raw/dents/`, décompressé sur place.
-- Contenu : 232 radiographies panoramiques originales et 604 images augmentées, avec étiquettes au format JSON.
-- Usage : les images originales uniquement.
+1. Télécharger l'archive depuis https://data.mendeley.com/datasets/c4hhrkxytw
+   (bouton « Download All »).
+2. Décompresser :
 
-### Procédure de reconstitution
+```bash
+mv ~/Downloads/"Dental OPG XRAY Dataset.zip" data/raw/dents/
+cd data/raw/dents && unzip -q "Dental OPG XRAY Dataset.zip" && cd -
+```
 
-1. Télécharger chaque jeu depuis la source indiquée dans le tableau.
-2. Décompresser dans `data/raw/<type>/` :
-   ```bash
-   cd data/raw/os && unzip -q FracAtlas.zip
-   ```
-3. Vérifier le contenu :
-   ```bash
-   for d in data/raw/*/; do echo "$d : $(find "$d" -type f | wc -l) fichiers"; done
-   ```
-4. Les découpages train, validation et test sont à produire par patient, puis versionnés avec DVC.
+### Vérifier
 
-### Citations
+```bash
+cd data/raw
+echo "thorax  : $(find thorax/shenzhen -iname '*.png' | wc -l)   (attendu : 662)"
+echo "os      : $(find os/FracAtlas/images -type f | wc -l)   (attendu : 4083)"
+echo "genou   : $(find genou/train genou/val genou/test -iname '*.png' | wc -l)   (attendu : 8260)"
+echo "colonne : $(find colonne/xkt857dsxk-1/ImagesOriginalSize -type f | wc -l)   (attendu : 338)"
+echo "dents   : $(find 'dents/Dental OPG XRAY Dataset/Dental OPG (Classification)' -type f | wc -l)   (attendu : 517)"
+cd -
+```
 
-- Jaeger et al., 2014, *Two public chest X-ray datasets for computer-aided screening of pulmonary diseases*,
+Une fois les dossiers vérifiés, les archives `.zip` peuvent être supprimées pour gagner de la place.
+
+### Arborescence obtenue
+
+```
+data/raw/
+├── thorax/shenzhen/                         CHNCXR_xxxx_0.png, CHNCXR_xxxx_1.png
+├── os/FracAtlas/images/                     Fractured/, Non_fractured/
+├── genou/                                   train/, val/, test/  (dossiers 0 à 4)
+├── colonne/xkt857dsxk-1/ImagesOriginalSize/ NormalFinal/, SpondFinal/, ScolFinal/
+└── dents/Dental OPG XRAY Dataset/Dental OPG (Classification)/   un dossier par classe
+```
+
+---
+
+## 5. Limites
+
+- **Ce n'est pas un outil médical.** Les résultats ne doivent pas servir à soigner qui que ce soit.
+- **Les jeux sont petits.** Avec quelques centaines d'images de test par type, les scores
+  peuvent varier beaucoup d'un essai à l'autre. Ils montrent que le système marche, pas qu'il
+  est fiable.
+- **Le thorax ne couvre que la tuberculose**, sur des images d'un seul hôpital.
+- **Le genou utilise une version recadrée**, pas les radiographies d'origine.
+- **Pas d'identifiant patient pour l'os, la colonne et les dents.** Le découpage se fait par
+  image. On ne peut donc pas garantir qu'un même patient n'est pas dans deux groupes.
+- **Les dents** : les 517 images de classification viennent d'un petit nombre de radios
+  panoramiques. Plusieurs images peuvent venir de la même personne.
+- **Le routeur peut tricher.** Chaque type de radio vient d'une seule source (un hôpital, un
+  appareil, un format). Le routeur risque d'apprendre à reconnaître la source plutôt que la
+  partie du corps. Pour le limiter, toutes les images passent en niveaux de gris et à la même
+  taille avant l'entraînement.
+- **Les jeux sont déséquilibrés.** Le genou compte des milliers d'images, la colonne 338.
+  Sans précaution, le routeur répondrait « genou » trop souvent.
+- **Cinq types seulement.** Le système couvre les principales familles de radios, pas toutes.
+  L'architecture permet d'en ajouter d'autres.
+
+---
+
+## 6. Organisation du dépôt
+
+| Dossier ou fichier | Rôle |
+| --- | --- |
+| `app/main.py` | L'API : reçoit l'image, appelle le routeur puis le bon modèle, renvoie le résultat |
+| `app/predictors.py` | Les modèles : le routeur, les modèles spécialisés et les faux modèles |
+| `app/heatmap.py` | Dessine la carte de chaleur sur la radio |
+| `modules.yaml` | La liste des modèles, avec leurs étiquettes, seuils et versions |
+| `ui/` | L'interface Streamlit |
+| `tests/` | Les tests automatiques |
+| `.github/workflows/` | Les vérifications lancées à chaque pull request |
+| `docs/` | La présentation du projet et de l'architecture |
+| `data/` | Les images et les découpages (pas dans Git) |
+| `models/` | Les modèles entraînés (pas dans Git) |
+| `logs/` | Le journal des prédictions (pas dans Git) |
+
+**Ajouter un type de radio** = ajouter un bloc dans `modules.yaml` et fournir son modèle.
+Rien d'autre ne change.
+
+---
+
+## 7. Règles de travail
+
+- **Aucune radio dans Git.** Le dossier `data/` est ignoré, et la CI bloque toute image ajoutée
+  par erreur.
+- On travaille sur une branche, puis on fusionne dans `main` par pull request, une fois les
+  vérifications vertes.
+- Messages de commit courts, au présent (par exemple « Ajoute le module genou »).
+
+À chaque pull request, GitHub vérifie automatiquement :
+
+1. qu'il n'y a pas d'erreur dans le code (ruff),
+2. que les tests passent (pytest),
+3. qu'aucune radio n'est dans le dépôt,
+4. que la licence est présente.
+
+---
+
+## 8. Citations et licence
+
+### Jeux de données
+
+- Jaeger S. et al., 2014. *Two public chest X-ray datasets for computer-aided screening of
+  pulmonary diseases.* Quantitative Imaging in Medicine and Surgery.
   doi:10.3978/j.issn.2223-4292.2014.11.20
-- Abedeen et al., 2023, *FracAtlas*, Scientific Data, doi:10.1038/s41597-023-02432-4
-- Chen, 2018, *Knee Osteoarthritis Severity Grading Dataset*, doi:10.17632/56rmx5bjcr.1 (données issues de l'OAI)
-- Fraiwan et al., 2022, *Using deep transfer learning to detect scoliosis and spondylolisthesis from x-ray images*,
-  doi:10.1371/journal.pone.0267851
-- Rahman et al., 2024, *Dental OPG XRAY Dataset*, doi:10.17632/c4hhrkxytw
+- Abedeen I. et al., 2023. *FracAtlas: A Dataset for Fracture Classification, Localization and
+  Segmentation of Musculoskeletal Radiographs.* Scientific Data. doi:10.1038/s41597-023-02432-4
+- Chen P., 2018. *Knee Osteoarthritis Severity Grading Dataset.* Mendeley Data.
+  doi:10.17632/56rmx5bjcr.1. Images issues de l'Osteoarthritis Initiative (OAI).
+- Fraiwan M. et al., 2022. *Using deep transfer learning to detect scoliosis and
+  spondylolisthesis from x-ray images.* PLoS One. doi:10.1371/journal.pone.0267851
+- *Dental OPG XRAY Dataset*, Mendeley Data. doi:10.17632/c4hhrkxytw
 
-## Licence
+### Point de départ
+
+Le sujet s'inspire du projet *X-Ray Diagnosis AI Assistant* du cours Full Stack Deep Learning 2022,
+étendu à plusieurs types de radios.
+
+### Licence du code
 
 Tous droits réservés, voir `LICENSE`.
