@@ -1,0 +1,36 @@
+# Liste des modules de l'assistant.
+# Ajouter un type de radio = ajouter un bloc ici (et fournir son modèle).
+# backend: "mock" = faux modèle pour développer l'API et l'interface.
+# Quand le vrai modèle est prêt, la Personne 2 ajoute un backend (voir app/predictors.py).
+
+router:
+  backend: mock
+  threshold: 0.60        # sous ce seuil -> "type inconnu", le système refuse de répondre
+  version: v0-mock
+
+modules:
+  thorax:
+    backend: mock
+    labels: [normal, tuberculose]
+    threshold: 0.60      # sous ce seuil -> résultat marqué "incertain"
+    version: v0-mock
+  os:
+    backend: mock
+    labels: [pas_de_fracture, fracture]
+    threshold: 0.60
+    version: v0-mock
+  genou:
+    backend: mock
+    labels: [kl_0_1, kl_2, kl_3_4]   # 3 classes (jeu très déséquilibré)
+    threshold: 0.60
+    version: v0-mock
+  colonne:
+    backend: mock
+    labels: [normal, spondylolisthesis, scoliose]
+    threshold: 0.60
+    version: v0-mock
+  dents:
+    backend: mock
+    labels: [classe_a, classe_b]     # à remplacer par les vraies classes du jeu
+    threshold: 0.60
+    version: v0-mock

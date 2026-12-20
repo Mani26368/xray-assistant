@@ -1,0 +1,18 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/srv/logs       # le journal des prédictions reste sur ta machine
+      - ./models:/srv/models   # les vrais modèles, quand ils seront prêts
+      - ./modules.yaml:/srv/modules.yaml
+
+  ui:
+    build: ./ui
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      - api

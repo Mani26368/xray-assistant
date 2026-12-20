@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/*.jsonl
+# Les images de radios ne vont jamais sur GitHub (licences, surtout le thorax NLM)
+data/
+*.dcm
+models/*
+!models/.gitkeep
