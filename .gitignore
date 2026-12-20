@@ -11,3 +11,8 @@ models/*
 .ipynb_checkpoints/
 .virtual_documents/
 .ipynb_checkpoints/
+
+# Données compressées et modèles : jamais dans Git
+*.zip
+*.pt
+*.onnx

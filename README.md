@@ -150,7 +150,7 @@ système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
 | Os | FracAtlas | 4 083 | pas d'identifiant | CC BY 4.0 |
 | Genou | Knee Osteoarthritis Severity Grading (version Kaggle) | 8 260 | 4 130 | CC BY 4.0 |
 | Colonne | Spine X-ray dataset (Fraiwan et al.) | 338 | 338 | CC BY 4.0 |
-| Dents | Dental OPG XRAY Dataset, partie classification | 517 | 231 radios | CC BY 4.0 |
+| Dents | Dental OPG XRAY Dataset, partie classification | 517 fichiers (231 radios) | 231 radios | CC BY 4.0 |
 | **Total** | | **13 860** | | |
 
 Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui produit
@@ -228,7 +228,8 @@ Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui pro
   (des boîtes autour des dents malades). Nos modèles classent une image entière, donc nous
   utilisons la version classification.
 - **Une radio, plusieurs classes :** les 517 images viennent de 231 radios panoramiques
-  (la source en annonce 232). Une radio de toute la mâchoire peut montrer plusieurs problèmes,
+  (la source en annonce 232 : le numéro 120 existe en deux versions presque identiques, comptées ici
+  comme une seule radio). Une radio de toute la mâchoire peut montrer plusieurs problèmes,
   donc 178 radios sur 231 apparaissent dans plusieurs classes. Toutes les images d'une même radio
   partagent le même identifiant et restent dans le même groupe au découpage.
 - **Ce qu'on n'utilise pas :** le dossier `Dental OPG (Object Detection)`, et en particulier
@@ -246,6 +247,18 @@ reconnaît le patient au lieu d'apprendre la maladie, et le score de test est fa
 - **Thorax, os, colonne, dents :** on fait notre propre découpage, à partir de `data/inventaire.csv`.
 Le découpage est enregistré dans `data/splits/` et versionné avec DVC, pour que tout le monde
 entraîne sur les mêmes groupes.
+
+### Préparer les données pour l'entraînement
+
+```bash
+pip install -r requirements-train.txt
+python -m training.prepare_data --source data/raw      # ou --source ../data.zip
+```
+
+Le script écrit `data/<type>/{train,val,test}/<classe>/` (pour les dents : un fichier `labels.csv`
+par groupe), la liste des groupes dans `data/splits/` et les comptes dans
+`data/rapport_preparation.md`. Il refuse une source incomplète et dit ce qui manque ;
+`--accepter-incomplet` permet de continuer quand même.
 
 ---
 
@@ -352,8 +365,10 @@ data/raw/
 - **Le genou utilise une version recadrée**, pas les radiographies d'origine.
 - **Pas d'identifiant patient pour l'os, la colonne et les dents.** Le découpage se fait par
   image. On ne peut donc pas garantir qu'un même patient n'est pas dans deux groupes.
-- **Les dents** : 517 images pour seulement 231 radios, et 178 radios ont plusieurs étiquettes.
-  Le module dents doit choisir : garder une seule étiquette par radio, ou en prédire plusieurs.
+- **Les dents** : 517 fichiers mais seulement 231 radios, et 178 radios ont plusieurs étiquettes.
+  Le module dents répond donc **oui ou non pour chacun des 5 problèmes** (carie, dent incluse,
+  infection, dent fracturée, couronne ou racine détruite). « Saine » veut dire qu'aucun problème
+  n'est détecté.
 - **Classes déséquilibrées dans les jeux** : 1 fracture pour environ 5 os sains, très peu de
   genoux en grade 4, seulement 13 dents fracturées.
 - **Le routeur peut tricher.** Chaque type de radio vient d'une seule source (un hôpital, un
