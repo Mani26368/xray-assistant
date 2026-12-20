@@ -147,11 +147,11 @@ système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
 | Type | Jeu | Images | Patients | Licence |
 | --- | --- | --- | --- | --- |
 | Thorax | NLM Shenzhen | 662 | 662 | Conditions du ReadMe NLM |
-| Os | FracAtlas | 4 085 | pas d'identifiant | CC BY 4.0 |
+| Os | FracAtlas | 4 083 | pas d'identifiant | CC BY 4.0 |
 | Genou | Knee Osteoarthritis Severity Grading (version Kaggle) | 8 260 | 4 130 | CC BY 4.0 |
 | Colonne | Spine X-ray dataset (Fraiwan et al.) | 338 | 338 | CC BY 4.0 |
 | Dents | Dental OPG XRAY Dataset, partie classification | 517 | 231 radios | CC BY 4.0 |
-| **Total** | | **13 862** | | |
+| **Total** | | **13 860** | | |
 
 Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui produit
 `data/inventaire.csv` : une ligne par image, avec le jeu, le chemin, l'étiquette et le patient.
@@ -161,7 +161,7 @@ Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui pro
 | Type | Étiquettes et nombre d'images |
 | --- | --- |
 | Thorax | normal 326 · tuberculose 336 |
-| Os | fracture 719 · pas de fracture 3 366 |
+| Os | fracture 719 · pas de fracture 3 364 |
 | Genou | KL 0 : 3 253 · KL 1 : 1 495 · KL 2 : 2 175 · KL 3 : 1 086 · KL 4 : 251 |
 | Colonne | normal 71 · spondylolisthésis 79 · scoliose 188 |
 | Dents | saine 223 · carie 119 · incluse 87 · couronne ou racine détruite 52 · infection 23 · fracturée 13 |
@@ -183,8 +183,16 @@ Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui pro
 - **Étiquette :** le dossier de l'image, `images/Fractured` ou `images/Non_fractured`.
 - **Ce qu'on n'utilise pas :** les dossiers `Annotations` (contours et boîtes des fractures)
   et `Utilities`. Ils servent à la détection, pas à la classification.
-- **Écart avec la source :** la publication annonce 4 083 images, nous en comptons 4 085.
-  Un même nom d'image apparaît deux fois ; ces doublons sont repérés dans l'inventaire.
+- **Images rangées dans les deux dossiers :** le dossier téléchargé contient 4 085 fichiers.
+  Deux images, `IMG0003375.jpg` et `IMG0003376.jpg`, sont présentes à la fois dans `Fractured`
+  et dans `Non_fractured`. Les deux copies sont exactement le même fichier (même empreinte MD5).
+- **Correction :** FracAtlas fournit un fichier officiel, `dataset.csv`, qui donne l'étiquette de
+  chaque image (colonne `fractured`). Il classe ces deux images comme fracturées. L'inventaire
+  compare toutes les images de l'os avec ce fichier et retire les copies rangées dans le mauvais
+  dossier. Il reste 4 083 images, chacune avec son étiquette officielle.
+- **Pourquoi c'est important :** une même radio avec deux étiquettes contraires apprend au modèle
+  une chose et son contraire. Si une copie tombait en entraînement et l'autre en test, le modèle
+  serait en plus évalué sur une image qu'il a déjà vue.
 
 ### Genou : Knee Osteoarthritis Severity Grading
 
@@ -312,7 +320,7 @@ cd data/raw/dents && unzip -q "Dental OPG XRAY Dataset.zip" && cd -
 ```bash
 cd data/raw
 echo "thorax  : $(find thorax/shenzhen -iname '*.png' | wc -l)   (attendu : 662)"
-echo "os      : $(find os/FracAtlas/images -type f | wc -l)   (attendu : 4085)"
+echo "os      : $(find os/FracAtlas/images -type f | wc -l)   (attendu : 4085, dont 2 copies retirées par l'inventaire)"
 echo "genou   : $(find genou/train genou/val genou/test -iname '*.png' | wc -l)   (attendu : 8260)"
 echo "colonne : $(find colonne/xkt857dsxk-1/ImagesOriginalSize -type f | wc -l)   (attendu : 338)"
 echo "dents   : $(find 'dents/Dental OPG XRAY Dataset/Dental OPG (Classification)' -type f | wc -l)   (attendu : 517)"
