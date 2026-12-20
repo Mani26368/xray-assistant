@@ -260,6 +260,16 @@ par groupe), la liste des groupes dans `data/splits/` et les comptes dans
 `data/rapport_preparation.md`. Il refuse une source incomplète et dit ce qui manque ;
 `--accepter-incomplet` permet de continuer quand même.
 
+### Entraîner les modèles
+
+```bash
+python -m training.train --type thorax      # ou os, genou, colonne, dents, tous
+```
+
+Un ResNet18 pré-entraîné par type, écrit dans `models/<type>.pt`. Un point de reprise est sauvé à
+chaque époque : relancer la même commande reprend l'entraînement. L'entraînement réel se fait sur
+Colab avec `notebooks/03_entrainement_colab.ipynb`.
+
 ---
 
 ## 4. Reproduire les données

@@ -1,3 +1,5 @@
 # Dépendances pour préparer les données et entraîner (pas pour l'API).
 numpy
 pillow
+torch
+torchvision
