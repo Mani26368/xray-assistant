@@ -59,3 +59,5 @@ Chaque jeu de données doit être cité et sa licence respectée. Le détail est
 | Genou | Knee Osteoarthritis Severity Grading (CC BY 4.0) |
 | Colonne | Jeu de la colonne vertébrale, Mendeley (CC BY 4.0) |
 | Dents | Dental OPG XRAY Dataset (CC BY 4.0) |
+
+Licence : tous droits réservés, voir LICENSE
