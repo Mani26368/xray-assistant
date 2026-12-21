@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 from torch.utils.data import DataLoader
 
 from app.modele import construire_modele
+from app.pretraitement import TAILLE, lire_taille
 from training import prepare_data as prep
 from training.train import MULTI_ETIQUETTES, Radios, predire
 
@@ -141,14 +142,16 @@ def avertissement(nom, exemples):
     return None
 
 
-def evaluer(type_radio, splits="data/splits.csv", racine=".", modele=None, rapports="reports",
+def evaluer(type_radio, splits="data/splits.csv", racine=".", modele=None, rapports=None,
             lot=32, ouvriers=0, appareil=None):
     appareil = appareil or ("cuda" if torch.cuda.is_available() else "cpu")
     modele = Path(modele or f"models/{type_radio}/model.pt")
     classes = prep.CLASSES[type_radio]
     reseau, contenu = charger_modele(modele, type_radio, appareil)
     exemples = exemples_test(splits, racine, type_radio)
-    chargeur = DataLoader(Radios(exemples), batch_size=lot, num_workers=ouvriers)
+    taille = lire_taille(contenu.get("taille", TAILLE))
+    v2 = contenu.get("profil") == "dents-v2"
+    chargeur = DataLoader(Radios(exemples, taille=taille), batch_size=lot, num_workers=ouvriers)
     vrais, probas = predire(reseau, chargeur, type_radio, appareil)
 
     lignes_table, matrices = [], []
@@ -165,7 +168,7 @@ def evaluer(type_radio, splits="data/splits.csv", racine=".", modele=None, rappo
             lignes_table.append({"classe": classe, **mesures(vrais == i, reponses == i)})
         matrices.append((type_radio, classes, matrice))
 
-    dossier = Path(rapports) / type_radio
+    dossier = Path(rapports or ("reports_v2" if v2 else "reports")) / type_radio
     dossier.mkdir(parents=True, exist_ok=True)
     dessiner_matrices(matrices, dossier / "matrice_confusion.png")
 
@@ -180,6 +183,9 @@ def evaluer(type_radio, splits="data/splits.csv", racine=".", modele=None, rappo
         f"- **F1 moyen (macro) : {score(f1_macro(lignes_table))}**"
         + (f" (sans {', '.join(exclues)}, absent du test)" if exclues else ""),
     ]
+    if v2:
+        texte += [f"- Version 2 : images de {taille[0]} x {taille[1]} pixels.",
+                  "- Attention : ce test avait déjà été vu une fois pour la version 1."]
     if not multi:
         texte.append(f"- Exactitude : {(probas.argmax(axis=1) == vrais).mean():.3f}")
     texte += ["", "| Classe | Exemples dans le test | Précision | Rappel | F1 |" + (" Seuil |" if multi else ""),
@@ -212,7 +218,7 @@ def main(argv=None):
     parser.add_argument("--modele", help="défaut : models/<type>/model.pt")
     parser.add_argument("--splits", default="data/splits.csv")
     parser.add_argument("--racine", default=".", help="dossier d'où partent les chemins de splits.csv")
-    parser.add_argument("--rapports", default="reports")
+    parser.add_argument("--rapports", help="défaut : reports, ou reports_v2 pour un modèle v2")
     parser.add_argument("--ouvriers", type=int, default=0)
     args = parser.parse_args(argv)
     try:

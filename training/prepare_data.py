@@ -2,6 +2,7 @@
 
     dvc repro                          # produit data/splits.csv
     python -m training.prepare_data    # prépare les images
+    python -m training.prepare_data --dents-v2   # dents seulement, en 448 x 224, dans data_v2
 
 Ce script ne découpe rien et ne trie rien : le groupe de chaque image vient de la colonne
 `split`. Les images abîmées ou retirées ne sont pas dans splits.csv, elles ne sont donc jamais lues.
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from app.pretraitement import mettre_au_carre
+from app.pretraitement import TAILLE, mettre_au_format
 
 PARTS = ["train", "val", "test"]
 CLASSES = {
@@ -100,9 +101,13 @@ def ecrire_csv(chemin, entete, lignes):
         ecrivain.writerows(lignes)
 
 
-def preparer(splits="data/splits.csv", sortie="data", racine=".", ecraser=False):
+def preparer(splits="data/splits.csv", sortie="data", racine=".", ecraser=False, dents_v2=False):
     sortie, racine = Path(sortie), Path(racine)
     images = images_a_ecrire(lire_splits(splits))
+    jeux, taille = list(CLASSES), (TAILLE, TAILLE)
+    if dents_v2:  # seules les dents sont écrites (et, avec --ecraser, seules elles sont effacées)
+        jeux, taille = ["dents"], (448, 224)
+        images = [image for image in images if image[0] == "dents"]
 
     absentes = [chemin for _, _, chemin, _, _ in images if not (racine / chemin).is_file()]
     if absentes:
@@ -111,7 +116,7 @@ def preparer(splits="data/splits.csv", sortie="data", racine=".", ecraser=False)
             "Les radios brutes sont-elles bien dans data/raw ?"
         )
 
-    dossiers = [sortie / jeu / partie for jeu in CLASSES for partie in PARTS]
+    dossiers = [sortie / jeu / partie for jeu in jeux for partie in PARTS]
     deja_la = [d for d in dossiers if d.exists()]
     if deja_la and not ecraser:
         raise ErreurPreparation(f"{deja_la[0]} existe déjà. Ajoutez --ecraser pour recommencer.")
@@ -137,7 +142,7 @@ def preparer(splits="data/splits.csv", sortie="data", racine=".", ecraser=False)
         dossier.mkdir(parents=True, exist_ok=True)
         try:
             with Image.open(racine / chemin) as image:
-                mettre_au_carre(image).save(dossier / nom)
+                mettre_au_format(image, taille).save(dossier / nom)
         except OSError as erreur:
             raise ErreurPreparation(f"{chemin} est illisible ({erreur}). Relancez dvc repro.") from None
         if numero % 1000 == 0:
@@ -168,12 +173,14 @@ def main(argv=None):
     sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--splits", default="data/splits.csv", help="fichier produit par dvc repro")
-    parser.add_argument("--sortie", default="data", help="dossier de sortie (défaut : data)")
+    parser.add_argument("--sortie", help="dossier de sortie (défaut : data, ou data_v2)")
+    parser.add_argument("--dents-v2", action="store_true", help="dents seulement, en 448 x 224")
     parser.add_argument("--racine", default=".", help="dossier d'où partent les chemins de splits.csv")
     parser.add_argument("--ecraser", action="store_true", help="remplacer une préparation existante")
     args = parser.parse_args(argv)
     try:
-        preparer(args.splits, args.sortie, args.racine, args.ecraser)
+        sortie = args.sortie or ("data_v2" if args.dents_v2 else "data")
+        preparer(args.splits, sortie, args.racine, args.ecraser, args.dents_v2)
     except ErreurPreparation as erreur:
         print(f"ARRÊT. {erreur}", file=sys.stderr)
         return 1
