@@ -1,7 +1,9 @@
 # Liste des modules de l'assistant.
 # Ajouter un type de radio = ajouter un bloc ici (et fournir son modèle).
 # backend: "mock" = faux modèle pour développer l'API et l'interface.
-# Quand le vrai modèle est prêt, la Personne 2 ajoute un backend (voir app/predictors.py).
+# backend: "torch" = vrai modèle, lu dans `path`. Il faut PyTorch et le fichier model.pt.
+#   Les classes, les seuils des dents et la version sont alors lus dans model.pt ;
+#   `labels` et `version` ci-dessous ne servent qu'au faux modèle.
 
 router:
   backend: mock
@@ -11,26 +13,31 @@ router:
 modules:
   thorax:
     backend: mock
+    path: models/thorax/model.pt
     labels: [normal, tuberculose]
     threshold: 0.60      # sous ce seuil -> résultat marqué "incertain"
     version: v0-mock
   os:
     backend: mock
+    path: models/os/model.pt
     labels: [pas_de_fracture, fracture]
     threshold: 0.60
     version: v0-mock
   genou:
     backend: mock
+    path: models/genou/model.pt
     labels: [kl_0_1, kl_2, kl_3_4]   # 3 classes (jeu très déséquilibré)
     threshold: 0.60
     version: v0-mock
   colonne:
     backend: mock
+    path: models/colonne/model.pt
     labels: [normal, spondylolisthesis, scoliose]
     threshold: 0.60
     version: v0-mock
   dents:
     backend: mock
-    labels: [classe_a, classe_b]     # à remplacer par les vraies classes du jeu
+    path: models/dents/model.pt
+    labels: [carie, incluse, infection, fracturee, couronne_racine_detruite]  # aucune = saine
     threshold: 0.60
     version: v0-mock

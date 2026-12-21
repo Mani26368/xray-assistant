@@ -32,6 +32,12 @@ if file is not None:
             st.metric("Résultat", res["label"], f"confiance {res['confidence']:.0%}")
             if res["uncertain"]:
                 st.warning("Résultat incertain, à vérifier par le médecin.")
-            st.image(base64.b64decode(res["heatmap_png_base64"]), caption="Zone regardée (Grad-CAM)", width=384)
+            legende = "Zone regardée (Grad-CAM)"
+            if res.get("heatmap_label"):
+                legende += f" pour : {res['heatmap_label']}"
+                if res["label"] == "saine":
+                    legende += " (non détecté, le plus probable)"
+            st.image(base64.b64decode(res["heatmap_png_base64"]), caption=legende, width=384)
+            st.caption("La carte montre où le modèle a regardé. Elle ne prouve pas la cause du diagnostic.")
             st.caption(f"Modèle {res['model_version']} · {res['latency_ms']} ms")
             st.info(res["disclaimer"])

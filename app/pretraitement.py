@@ -26,3 +26,10 @@ def vers_gris_8_bits(image: Image.Image) -> Image.Image:
 def mettre_au_carre(image: Image.Image) -> Image.Image:
     """Gris 8 bits, puis carré de 224 pixels avec des bandes noires : la radio n'est pas déformée."""
     return ImageOps.pad(vers_gris_8_bits(image), (TAILLE, TAILLE), color=0)
+
+
+def zone_utile(taille_image) -> tuple[int, int, int, int]:
+    """(gauche, haut, droite, bas) : où se trouve la radio dans le carré, hors bandes noires."""
+    largeur, hauteur = ImageOps.contain(Image.new("1", taille_image), (TAILLE, TAILLE)).size
+    gauche, haut = round((TAILLE - largeur) * 0.5), round((TAILLE - hauteur) * 0.5)
+    return gauche, haut, gauche + largeur, haut + hauteur

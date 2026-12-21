@@ -59,4 +59,4 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Tests du modèle
-        run: pytest -q tests/test_train.py tests/test_evaluate.py
+        run: pytest -q tests/test_train.py tests/test_evaluate.py tests/test_gradcam.py tests/test_api.py
