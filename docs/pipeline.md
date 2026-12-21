@@ -107,6 +107,15 @@ Usage : choisir les seuils et comparer les versions d'un modèle en validation c
 puis évaluer **une seule fois** la version retenue sur le test. Le test reste ainsi une mesure
 indépendante (voir [Limites](limites.md)).
 
+Pour les dents, `training/seuils_cv.py` le fait : 5 entraînements (un par pli tenu à l'écart),
+des prédictions « hors pli » sur toutes les radios de train et val, le choix des seuils sur elles,
+puis une copie du modèle final avec ces seuils.
+
+```bash
+python -m training.seuils_cv --modele models_v2/dents/model.pt --sortie seuils_cv
+python -m training.evaluate --type dents --modele seuils_cv/dents/model.pt --rapports reports_cv
+```
+
 ## Scripts et notebooks
 
 | | Notebooks (`notebooks/`) | Scripts (`scripts/`) |
