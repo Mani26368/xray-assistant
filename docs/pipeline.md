@@ -22,13 +22,24 @@ dvc status        # doit répondre : Data and pipelines are up to date.
 
 ```
 data/raw/ ──> inventaire ──> data/inventaire.csv ──> decoupage ──> data/splits.csv ──> preparer_routeur ──> data/routeur/
+
+data/autre/medmnist/ ──> preparer_autre ──> data/routeur_autre/
+
+data/splits.csv ──> statistiques ──> metrics/statistiques.json et .md
+data/splits.csv ──> plis ──> data/plis.csv
 ```
+
+La seconde chaîne est indépendante : la classe « autre » du routeur v2 ne change ni l'inventaire,
+ni le découpage, ni les images des 5 types.
 
 | Étape | Script | Produit |
 | --- | --- | --- |
 | `inventaire` | `scripts/inventaire.py` | `data/inventaire.csv` : une ligne par image (jeu, chemin, étiquette, patient, radio unique) |
 | `decoupage` | `scripts/decoupage.py` | `data/splits.csv` : la même chose, avec le groupe train, val ou test |
 | `preparer_routeur` | `scripts/preparer_routeur.py` | `data/routeur/` : le jeu réduit du routeur (images 224×224 et manifeste) |
+| `preparer_autre` | `scripts/preparer_autre.py` | `data/routeur_autre/` : 900 images « autre » pour le routeur v2 (224×224 en gris et manifeste) |
+| `statistiques` | `scripts/statistiques.py` | `metrics/statistiques.json` et `.md` (dans Git) : exemples par type, partie et classe, et baseline de chaque type |
+| `plis` | `scripts/plis.py` | `data/plis.csv` : 5 plis de validation croisée sur train et val, par radio unique |
 
 Les étapes sont décrites dans `dvc.yaml`. Le fichier `dvc.lock` (dans Git) garde l'empreinte des
 données brutes, des scripts et des fichiers produits : il prouve quel fichier vient de quelles
@@ -62,6 +73,40 @@ dans deux groupes.
 **Le routeur et les modules utilisent tous `data/splits.csv`.** Une image de test reste une
 image de test partout. Ne refaites pas de découpage de votre côté.
 
+## Les baselines
+
+`metrics/statistiques.md` donne, pour chaque type, le score d'un modèle qui **ne regarde pas
+l'image** : répondre toujours la classe la plus fréquente en train, ou, pour les dents, répondre
+toujours « oui » pour chaque problème. C'est la référence minimale : un modèle spécialisé doit
+faire nettement mieux sur le même test.
+
+| Type | Baseline sur le test (F1 macro) |
+| --- | --- |
+| Thorax | 0,336 |
+| Os | 0,452 |
+| Genou | 0,241 |
+| Colonne | 0,236 |
+| Dents | 0,385 |
+
+Le rapport signale aussi les classes avec moins de 10 exemples en test, dont les scores sont peu
+fiables. Il compte les exemples comme l'évaluation des modèles : par image, sauf pour les dents,
+où les images d'une même radio sont réunies.
+
+## Les plis de validation croisée
+
+Les petits jeux ont très peu d'images en validation : pour les dents, 34 radios, dont **aucune**
+dent fracturée et seulement 2 infections. Un seuil choisi sur cette seule validation n'est pas
+fiable. `data/plis.csv` répartit train et val en **5 plis**, sans toucher au test :
+
+- **par radio unique** : une radio ou un patient est dans un seul pli ;
+- **par étiquette** : chaque radio est rangée selon sa classe la plus rare, puis chaque classe est
+  répartie entre les 5 plis (2 ou 3 dents fracturées par pli) ;
+- **graine 42** : toujours les mêmes plis.
+
+Usage : choisir les seuils et comparer les versions d'un modèle en validation croisée sur ces plis,
+puis évaluer **une seule fois** la version retenue sur le test. Le test reste ainsi une mesure
+indépendante (voir [Limites](limites.md)).
+
 ## Scripts et notebooks
 
 | | Notebooks (`notebooks/`) | Scripts (`scripts/`) |
@@ -76,4 +121,5 @@ En cas de changement, c'est le script qu'on modifie : **les scripts font foi.**
 | `01_inventaire.ipynb` | Inventaire des cinq jeux, correction des images de l'os mal rangées |
 | `02_decoupage.ipynb` | Découpage par patient et contrôle de fuite |
 | `03_controle_images.ipynb` | Images abîmées, doublons, choix des seuils de l'empreinte visuelle |
-| `04_routeur.ipynb` | Entraînement et évaluation du routeur (sur Colab) |
+| `04_routeur.ipynb` | Entraînement et évaluation du routeur v1 (sur Colab) |
+| `05_routeur_v2.ipynb` | Routeur v2 avec la classe « autre », comparé à la v1 (sur Colab) |
