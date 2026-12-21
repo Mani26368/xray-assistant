@@ -45,9 +45,10 @@ def health():
 @app.get("/modules")
 def list_modules():
     return {
-        "router": {"version": cfg["router"].get("version"), "threshold": cfg["router"]["threshold"]},
+        # Un vrai modèle donne lui-même ses classes et sa version (lues dans son fichier .pt).
+        "router": {"version": getattr(router, "version", cfg["router"].get("version")),
+                   "threshold": cfg["router"]["threshold"]},
         "modules": {
-            # Un vrai modèle donne lui-même ses classes et sa version (lues dans model.pt).
             n: {"labels": getattr(modules[n], "labels", c.get("labels")), "threshold": c["threshold"],
                 "version": getattr(modules[n], "version", c.get("version"))}
             for n, c in cfg["modules"].items()
