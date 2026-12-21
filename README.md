@@ -1,39 +1,15 @@
 # Assistant IA multi-radiographies
 
-Un assistant qui aide le médecin à lire une radiographie. Il reconnaît d'abord le type de radio
-(thorax, os, genou, colonne ou dents), puis l'envoie au modèle spécialisé de ce type. Le résultat
-est affiché avec un score de confiance et une carte de chaleur qui montre la zone regardée par le modèle.
+Un assistant qui aide le médecin à lire une radiographie. Il reconnaît le type de radio
+(thorax, os, genou, colonne ou dents), l'envoie au modèle spécialisé de ce type, puis affiche
+le résultat avec un score de confiance et une carte de chaleur.
 
 > **Démonstration technique, non clinique.** Le système ne pose pas de diagnostic.
 > Le médecin garde toujours la décision.
 
-Projet de groupe du cours « Déploiement de modèles IA » (M2 IAMD, Université de Djibouti),
-équipe de 4.
+Projet de groupe du cours « Déploiement de modèles IA » (M2 IAMD, Université de Djibouti), équipe de 4.
 
----
-
-## Sommaire
-
-1. [Comment ça marche](#1-comment-ça-marche)
-2. [Reproduire le dépôt](#2-reproduire-le-dépôt)
-3. [Les données](#3-les-données)
-4. [Reproduire les données](#4-reproduire-les-données)
-5. [Limites](#5-limites)
-6. [Organisation du dépôt](#6-organisation-du-dépôt)
-7. [Règles de travail](#7-règles-de-travail)
-8. [Citations et licence](#8-citations-et-licence)
-
----
-
-## 1. Comment ça marche
-
-Le système fonctionne en deux temps.
-
-1. **Le routeur** regarde l'image et dit de quel type de radio il s'agit.
-2. **Le modèle spécialisé** de ce type donne le résultat.
-
-Si le routeur n'est pas assez sûr de lui (confiance sous 60 %), le système répond
-« type de radio non reconnu » au lieu de risquer une erreur.
+## Comment ça marche
 
 ```
 Image ──> API ──> Routeur ──┬──> Modèle thorax ──┐
@@ -42,10 +18,8 @@ Image ──> API ──> Routeur ──┬──> Modèle thorax ──┐
                             ├──> Modèle colonne ─┤
                             └──> Modèle dents ───┘
                             │
-                            └──> « type inconnu » si le routeur n'est pas sûr
+                            └──> « type inconnu » si le routeur n'est pas sûr (confiance < 60 %)
 ```
-
-Ce que chaque modèle répond :
 
 | Type | Réponse du modèle |
 | --- | --- |
@@ -55,75 +29,40 @@ Ce que chaque modèle répond :
 | Colonne | Normale, spondylolisthésis (vertèbre qui a glissé) ou scoliose (colonne tordue) |
 | Dents | Saine, carie, dent incluse, infection, dent fracturée, couronne ou racine détruite |
 
-Pourquoi un routeur et plusieurs modèles ? Un seul modèle qui fait tout est difficile à
-améliorer. Avec un modèle par type, on peut ajouter ou remplacer un modèle sans toucher aux autres.
+Un modèle par type plutôt qu'un seul modèle pour tout : on peut ajouter ou remplacer un
+modèle sans toucher aux autres.
 
-**État actuel :** l'API, l'interface, Docker, les tests et la CI fonctionnent avec des
-**faux modèles** (`backend: mock` dans `modules.yaml`). Ils donnent une réponse fixe pour une
-même image, ce qui permet de tout tester avant que les vrais modèles soient entraînés.
-
----
-
-## 2. Reproduire le dépôt
-
-### Ce qu'il faut sur la machine
-
-- Git
-- Python 3.11
-- Docker et Docker Compose (seulement pour lancer avec Docker)
-
-### Récupérer le code
+## Démarrage rapide
 
 ```bash
 git clone https://github.com/Mani26368/xray-assistant.git
 cd xray-assistant
-```
-
-### Installer les dépendances
-
-```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
-```
-
-### Vérifier que tout marche
-
-```bash
-pytest
-```
-
-Les 6 tests doivent passer. Ils n'ont pas besoin des données : ils utilisent les faux modèles.
-
-### Lancer l'application
-
-**Avec Docker** (le plus simple) :
-
-```bash
 docker compose up --build
 ```
 
-**Sans Docker**, dans deux terminaux :
+Puis ouvrir http://localhost:8501 (interface) ou http://localhost:8000/docs (API).
+Installation sans Docker et tests : voir [Installation](docs/installation.md).
 
-```bash
-# Terminal 1 : l'API
-uvicorn app.main:app --reload
+## Documentation
 
-# Terminal 2 : l'interface
-API_URL=http://localhost:8000 streamlit run ui/streamlit_app.py
-```
-
-Puis ouvrir :
-
-| Adresse | Ce qu'on y trouve |
+| Page | Ce qu'on y trouve |
 | --- | --- |
-| http://localhost:8501 | L'interface : on charge une radio et on clique sur « Analyser » |
-| http://localhost:8000/docs | La documentation de l'API, pour la tester directement |
+| 🛠️ [Installation](docs/installation.md) | Installer, tester et lancer l'application ; les routes de l'API |
+| 🩻 [Les données](docs/donnees.md) | Les cinq jeux, leurs étiquettes, les corrections et les citations |
+| 📥 [Reproduire les données](docs/reproduire-donnees.md) | Télécharger et ranger chaque jeu, pas à pas |
+| 🔁 [Le pipeline](docs/pipeline.md) | DVC : inventaire, découpage sans fuite, jeu du routeur |
+| 🧭 [Le routeur](docs/routeur.md) | Le modèle qui reconnaît le type de radio : méthode, résultats, limites |
+| ⚠️ [Limites](docs/limites.md) | Ce que le projet ne garantit pas |
+| 🤝 [Contribuer](CONTRIBUTING.md) | Règles de travail, organisation du dépôt, vérifications automatiques |
 
-### Ce que fait l'API
+## État d'avancement
 
-| Route | Rôle |
+| Brique | État |
 | --- | --- |
+| API, interface, Docker, tests, CI | ✅ Fonctionnent avec des faux modèles |
+| Données : téléchargement, inventaire, découpage sans fuite (DVC) | ✅ Terminé |
+| Routeur | ✅ Entraîné · ⏳ Intégration à l'API |
+| Modèles spécialisés | ⏳ En cours |
 | `GET /health` | Vérifie que l'API répond |
 | `GET /modules` | Liste les modèles, leurs étiquettes, seuils et versions |
 | `POST /predict` | Reçoit une image, renvoie le type de radio, le résultat, la confiance et la carte de chaleur |
@@ -557,6 +496,7 @@ Rien d'autre ne change.
 Le sujet s'inspire du projet *X-Ray Diagnosis AI Assistant* du cours Full Stack Deep Learning 2022,
 étendu à plusieurs types de radios.
 
-### Licence du code
+## Licence
 
-Tous droits réservés, voir `LICENSE`.
+Code : tous droits réservés, voir [LICENSE](LICENSE).
+Les jeux de données ont leurs propres licences : voir [Les données](docs/donnees.md#citations).
