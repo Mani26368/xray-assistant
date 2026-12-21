@@ -1,0 +1,6 @@
+# Dépendances de l'image Docker de l'API : celles de l'API, plus PyTorch en version CPU.
+# Pas utilisé par la vérification automatique, qui doit rester légère.
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+torchvision==0.29.2+cpu
