@@ -22,3 +22,11 @@ stages:
       - data/splits.csv
     outs:
       - data/routeur
+
+  preparer_autre:
+    cmd: python scripts/preparer_autre.py
+    deps:
+      - scripts/preparer_autre.py
+      - data/autre/medmnist
+    outs:
+      - data/routeur_autre

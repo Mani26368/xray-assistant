@@ -1,0 +1,24 @@
+{
+  "version": "v2",
+  "classes": [
+    "autre",
+    "colonne",
+    "dents",
+    "genou",
+    "os",
+    "thorax"
+  ],
+  "f1_macro_val_6_classes": 1.0,
+  "f1_macro_test_6_classes": 0.9978,
+  "f1_macro_test_5_types_api": 1.0,
+  "refus_radios_test": 0,
+  "radios_test": 484,
+  "refus_autre_test": 149,
+  "autre_test": 150,
+  "refus_bruit": 4,
+  "bruit": 32,
+  "seuil": 0.6,
+  "epoques": 8,
+  "graine": 42,
+  "images_train": 2658
+}
