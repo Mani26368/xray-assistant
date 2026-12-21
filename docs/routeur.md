@@ -14,9 +14,10 @@ genou, colonne ou dents), pour envoyer l'image au bon modèle spécialisé.
 | **Modèle** | ResNet18 pré-entraîné sur ImageNet, dernière couche à 5 sorties (transfert d'apprentissage) |
 | **Données** | Jeu réduit de 3 026 images (étape `preparer_routeur`), qui respecte `data/splits.csv` |
 | **Entraînement** | Google Colab, GPU T4, 8 époques, graine 42 |
-| **Résultat** | F1 macro supérieur à 0,99 sur le test (valeurs exactes : `metrics/router_metrics.json`) |
+| **Résultat** | F1 macro de 1,0 en validation et de 0,9974 sur le test (`metrics/router_metrics.json`) |
 | **Seuil de refus** | 0,60 : en dessous, le système répond « type inconnu » |
 | **Notebook** | `notebooks/04_routeur.ipynb`, avec les graphiques |
+| **Dans l'API** | `app/torch_router.py`, activé par `backend: torch` dans `modules.yaml` |
 
 ## Les données du routeur
 
@@ -63,9 +64,52 @@ Les quatre graphiques sont dans `notebooks/04_routeur.ipynb`. Aucune radio n'y e
   cadrage). Le routeur reconnaît peut-être en partie la source plutôt que la partie du corps.
   Le test, issu des mêmes sources, ne peut pas le révéler : il faudrait des radios d'autres
   hôpitaux. Les cartes Grad-CAM aideront à voir quelles zones le modèle regarde.
-- **Refus du hors-sujet limité** : sur des images de bruit, une partie seulement est refusée.
+- **Refus du hors-sujet limité** : sur 32 images de bruit, 23 sont refusées et 9 passent le seuil.
   Le softmax répartit toujours 100 % entre les 5 types, donc un seuil sur la confiance ne
   détecte pas toutes les images qui ne sont pas des radios.
+
+## Les résultats
+
+| Mesure | Valeur |
+| --- | --- |
+| F1 macro en validation | 1,0 |
+| F1 macro sur le test (484 images) | 0,9974 |
+| Vraies radios de test refusées (sous 0,60) | 0 |
+| Images de bruit refusées | 23 sur 32 |
+
+## Le routeur dans l'API
+
+La classe `TorchRouter` (`app/torch_router.py`) charge `models/router.pt` et respecte le contrat
+du dépôt : `predict(image)` renvoie `(type de radio, confiance)`. Le refus « type inconnu » sous
+0,60 reste géré par l'API.
+
+- **Même prétraitement qu'à l'entraînement** : la fonction commune `vers_gris_8_bits`
+  (`app/pretraitement.py`, qui gère les radios 16 bits et l'orientation EXIF), puis le
+  redimensionnement direct en 224 × 224, les 3 canaux et la normalisation enregistrés dans
+  `router.pt`. Le routeur n'utilise pas les bandes noires des modules, car il n'a pas été entraîné
+  avec.
+- **Chargement sûr** : `torch.load(..., weights_only=True)` ne lit que des poids et des valeurs
+  simples.
+- **Contrôle au démarrage** : si le routeur connaît un type absent de `modules.yaml`, l'API refuse
+  de démarrer avec un message clair.
+- **Version** : une empreinte du fichier (par exemple `routeur-bf90afe0`), notée dans le journal
+  des prédictions.
+
+Pour l'activer, dans `modules.yaml` :
+
+```yaml
+router:
+  backend: torch
+  path: models/router.pt
+  threshold: 0.60
+```
+
+## Les tests
+
+`tests/test_torch_router.py` vérifie le contrat, le prétraitement, la stabilité des réponses,
+les radios 16 bits, le refus de types incohérents, l'absence du fichier et le branchement dans
+`build_router()`. Ces tests sont ignorés automatiquement dans la CI, qui n'a ni PyTorch ni le
+modèle (il n'est pas dans Git), et tournent en local avec `pytest`.
 
 ## Les fichiers
 
@@ -74,6 +118,8 @@ Les quatre graphiques sont dans `notebooks/04_routeur.ipynb`. Aucune radio n'y e
 | `router.pt` (43 Mo) : poids, ordre des classes, taille, normalisation, seuil | `models/`, partagé sur Drive | Non |
 | `router_metrics.json` : les scores | `metrics/` | Oui |
 | Notebook d'entraînement | `notebooks/04_routeur.ipynb` | Oui |
+| Le routeur dans l'API | `app/torch_router.py` | Oui |
+| Ses tests | `tests/test_torch_router.py` | Oui |
 
 ## Reproduire l'entraînement
 

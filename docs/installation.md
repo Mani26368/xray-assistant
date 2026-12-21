@@ -84,5 +84,17 @@ temps de réponse).
 2. Mettre `backend: torch` pour ce type dans `modules.yaml`.
 3. Installer PyTorch : `pip install -r requirements-train.txt`.
 
-L'image Docker ne contient pas encore PyTorch, et le routeur est encore un faux modèle dans l'API
-(son intégration est en cours, voir [Le routeur](routeur.md)).
+Pour le routeur, c'est le même principe : `models/router.pt` et `backend: torch` dans le bloc
+`router` de `modules.yaml` (voir [Le routeur](routeur.md)).
+
+L'image Docker ne contient pas encore PyTorch : les vrais modèles se lancent sans Docker pour
+l'instant.
+
+**Vérifier le code comme la CI :**
+
+```bash
+pytest -v
+ruff check --select E9,F app ui tests training
+```
+
+Les tests qui ont besoin de PyTorch ou d'un fichier de modèle sont ignorés s'ils ne les trouvent pas.
