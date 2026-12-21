@@ -156,7 +156,7 @@ def entrainer(type_radio, donnees="data", sortie="models", reprise=None, epoques
     appareil = appareil or ("cuda" if torch.cuda.is_available() else "cpu")
     sortie = Path(sortie)
     fichier_reprise = Path(reprise or sortie) / f"{type_radio}_reprise.pt"
-    fichier_modele = sortie / f"{type_radio}.pt"
+    fichier_modele = sortie / type_radio / "model.pt"
     classes = CLASSES[type_radio]
 
     exemples_train = lister(donnees, type_radio, "train")

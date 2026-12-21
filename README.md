@@ -309,9 +309,19 @@ dans `data/rapport_preparation.md`.
 python -m training.train --type thorax      # ou os, genou, colonne, dents, tous
 ```
 
-Un ResNet18 pré-entraîné par type, écrit dans `models/<type>.pt`. Un point de reprise est sauvé à
+Un ResNet18 pré-entraîné par type, écrit dans `models/<type>/model.pt`. Un point de reprise est sauvé à
 chaque époque : relancer la même commande reprend l'entraînement. L'entraînement réel se fait sur
 Colab avec `notebooks/03_entrainement_colab.ipynb`.
+
+### Évaluer un modèle
+
+```bash
+python -m training.evaluate --type colonne      # ou os, genou, thorax, dents
+```
+
+Mesure `models/<type>/model.pt` sur le groupe test de `data/splits.csv` et écrit dans `reports/<type>/` la
+précision et le rappel par classe, le F1 moyen (macro) et la matrice de confusion. Le rapport signale
+les classes qui ont moins de 10 exemples dans le test.
 
 ---
 
