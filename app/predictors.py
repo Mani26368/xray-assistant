@@ -28,6 +28,10 @@ class Module:
     def predict(self, image: Image.Image) -> tuple[str, float, np.ndarray]:
         raise NotImplementedError
 
+    def analyse(self, image: Image.Image) -> tuple[str, float, np.ndarray, dict]:
+        """predict, plus des champs ajoutés tels quels à la réponse de l'API."""
+        return (*self.predict(image), {})
+
 
 def _seed(image: Image.Image) -> int:
     small = image.convert("L").resize((32, 32))
@@ -73,6 +77,8 @@ def build_module(name: str, cfg: dict) -> Module:
     backend = cfg.get("backend", "mock")
     if backend == "mock":
         return MockModule(cfg["labels"])
-    # Exemple à écrire par la Personne 2 :
-    # if backend == "torch": return TorchModule(cfg["path"], cfg["labels"])
+    if backend == "torch":
+        from app.torch_module import TorchModule  # PyTorch n'est chargé que si on en a besoin
+
+        return TorchModule(name, cfg.get("path", f"models/{name}/model.pt"))
     raise ValueError(f"Backend inconnu pour le module {name} : {backend}")

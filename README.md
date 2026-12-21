@@ -129,6 +129,16 @@ Puis ouvrir :
 | `POST /predict` | Reçoit une image, renvoie le type de radio, le résultat, la confiance et la carte de chaleur |
 | `POST /reload` | Relit `modules.yaml` sans redémarrer (utile pour changer de version de modèle) |
 
+**La carte de chaleur** (Grad-CAM) montre où le modèle a regardé. Elle ne prouve pas la cause du
+diagnostic. Démonstration technique, non clinique.
+
+Pour les dents, la réponse est par exemple `carie + incluse`, ou `saine`, et le champ
+`heatmap_label` dit pour quel problème la carte est faite.
+
+**Utiliser un vrai modèle :** copier `model.pt` dans `models/<type>/`, mettre `backend: torch` pour ce
+type dans `modules.yaml`, et installer PyTorch (`pip install -r requirements-train.txt`). L'image
+Docker ne contient pas encore PyTorch, et le routeur est encore un faux modèle.
+
 Chaque prédiction est notée dans `logs/predictions.jsonl` (date, type, résultat, confiance,
 temps de réponse).
 

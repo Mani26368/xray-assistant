@@ -20,6 +20,7 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
 from app.modele import construire_modele, preparer_image
+from app.pretraitement import TAILLE
 from training.prepare_data import CLASSES
 
 GRAINE = 42
@@ -216,6 +217,7 @@ def entrainer(type_radio, donnees="data", sortie="models", reprise=None, epoques
         if meilleur is None or score > meilleur["score_val"]:
             meilleur = {
                 "type": type_radio, "classes": classes, "epoque": epoque, "score_val": score,
+                "taille": TAILLE, "mode": "plusieurs" if type_radio in MULTI_ETIQUETTES else "une",
                 "seuils": regler_seuils(vrais, probas) if type_radio in MULTI_ETIQUETTES else None,
                 "modele": {nom: v.detach().cpu().clone() for nom, v in modele.state_dict().items()},
             }
