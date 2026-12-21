@@ -1,0 +1,9 @@
+{
+  "f1_macro_val": 1.0,
+  "f1_macro_test": 0.9974,
+  "epoques": 8,
+  "graine": 42,
+  "images_train": 2058,
+  "refus_test": 0,
+  "refus_bruit": 23
+}
