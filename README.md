@@ -144,16 +144,19 @@ système fonctionne de bout en bout, pas d'atteindre une qualité médicale.
 
 ### Vue d'ensemble
 
-| Type | Jeu | Images | Patients | Licence |
+| Type | Jeu | Images | Radios uniques | Licence |
 | --- | --- | --- | --- | --- |
-| Thorax | NLM Shenzhen | 662 | 662 | Conditions du ReadMe NLM |
-| Os | FracAtlas | 4 083 | pas d'identifiant | CC BY 4.0 |
-| Genou | Knee Osteoarthritis Severity Grading (version Kaggle) | 8 260 | 4 130 | CC BY 4.0 |
+| Thorax | NLM Shenzhen | 662 | 660 | Conditions du ReadMe NLM |
+| Os | FracAtlas | 4 015 | 3 737 | CC BY 4.0 |
+| Genou | Knee Osteoarthritis Severity Grading (version Kaggle) | 8 260 | 4 130 patients | CC BY 4.0 |
 | Colonne | Spine X-ray dataset (Fraiwan et al.) | 338 | 338 | CC BY 4.0 |
-| Dents | Dental OPG XRAY Dataset, partie classification | 517 fichiers (231 radios) | 231 radios | CC BY 4.0 |
-| **Total** | | **13 860** | | |
+| Dents | Dental OPG XRAY Dataset, partie classification | 517 | 228 | CC BY 4.0 |
+| **Total** | | **13 792** | | |
 
-Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui produit
+**Radios uniques** : le nombre de groupes après regroupement des copies d'une même radio et
+des images d'un même patient. C'est sur ces groupes que se fait le découpage.
+
+Ces chiffres viennent de l'inventaire (`scripts/inventaire.py`), qui produit
 `data/inventaire.csv` : une ligne par image, avec le jeu, le chemin, l'étiquette et le patient.
 
 ### Répartition des étiquettes
@@ -161,7 +164,7 @@ Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui pro
 | Type | Étiquettes et nombre d'images |
 | --- | --- |
 | Thorax | normal 326 · tuberculose 336 |
-| Os | fracture 719 · pas de fracture 3 364 |
+| Os | fracture et pas de fracture, environ 1 fracture pour 5 images sans fracture |
 | Genou | KL 0 : 3 253 · KL 1 : 1 495 · KL 2 : 2 175 · KL 3 : 1 086 · KL 4 : 251 |
 | Colonne | normal 71 · spondylolisthésis 79 · scoliose 188 |
 | Dents | saine 223 · carie 119 · incluse 87 · couronne ou racine détruite 52 · infection 23 · fracturée 13 |
@@ -189,7 +192,7 @@ Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui pro
 - **Correction :** FracAtlas fournit un fichier officiel, `dataset.csv`, qui donne l'étiquette de
   chaque image (colonne `fractured`). Il classe ces deux images comme fracturées. L'inventaire
   compare toutes les images de l'os avec ce fichier et retire les copies rangées dans le mauvais
-  dossier. Il reste 4 083 images, chacune avec son étiquette officielle.
+  dossier.
 - **Pourquoi c'est important :** une même radio avec deux étiquettes contraires apprend au modèle
   une chose et son contraire. Si une copie tombait en entraînement et l'autre en test, le modèle
   serait en plus évalué sur une image qu'il a déjà vue.
@@ -235,6 +238,24 @@ Ces chiffres viennent de l'inventaire (`notebooks/01_inventaire.ipynb`), qui pro
 - **Ce qu'on n'utilise pas :** le dossier `Dental OPG (Object Detection)`, et en particulier
   ses images augmentées (des copies retournées ou tournées des originales).
 
+### Contrôle des images : abîmées et doublons
+
+Le notebook `notebooks/03_controle_images.ipynb` a vérifié le contenu de chaque image, et
+`scripts/inventaire.py` applique ses conclusions :
+
+- **Images abîmées :** 59 images de l'os sont coupées (fichier incomplet) dans l'archive
+  FracAtlas d'origine. Elles sont retirées.
+- **Même radio sous plusieurs noms :** certaines radios existent sous des noms différents
+  (copies exactes ou presque identiques). On les repère avec une **empreinte visuelle**
+  (*perceptual hash*) : deux radios dont les empreintes diffèrent de très peu sont la même radio.
+  Toutes les images d'une même radio ou d'un même patient reçoivent le même **`groupe`**.
+- **Seuils choisis à l'œil** (distance maximale entre deux empreintes) : os 4, thorax 2, dents 6.
+  Au-delà, les paires examinées étaient des radios différentes.
+- **Os, même radio avec deux étiquettes contraires :** on ne peut pas savoir laquelle est juste,
+  donc ces images sont retirées (9 images).
+- **Résultat pour l'os :** 4 085 fichiers téléchargés, moins 2 copies mal rangées, 59 images
+  abîmées et 9 images aux étiquettes contraires, soit **4 015 images**, regroupées en 3 737 radios.
+
 ### Découpage entraînement, validation et test
 
 Les images sont réparties en trois groupes : entraînement (le modèle apprend), validation
@@ -243,8 +264,27 @@ Les images sont réparties en trois groupes : entraînement (le modèle apprend)
 **Règle : un même patient ne doit jamais se trouver dans deux groupes.** Sinon, le modèle
 reconnaît le patient au lieu d'apprendre la maladie, et le score de test est faussé.
 
-- **Genou :** on garde le découpage Kaggle, déjà fait par patient.
-- **Thorax, os, colonne, dents :** on fait notre propre découpage, à partir de `data/inventaire.csv`.
+- **Genou :** on garde le découpage Kaggle, déjà fait par patient (environ 70 / 10 / 20).
+- **Thorax, os, colonne, dents :** notre propre découpage, 70 % train, 15 % val, 15 % test.
+  Le tirage se fait **par radio unique** (colonne `groupe` : toutes les images d'un patient
+  et toutes les copies d'une radio vont dans le même groupe)
+  et **par étiquette** (chaque groupe garde les mêmes proportions de chaque classe). La graine
+  du tirage est fixée (42), donc le découpage est toujours le même.
+
+Le script `scripts/decoupage.py` produit `data/splits.csv` : l'inventaire avec une colonne
+`split` en plus (voir la partie 4 pour le lancer). Le routeur et les modules utilisent ce même fichier, donc une image de
+test reste une image de test partout.
+
+| Type | Train | Val | Test |
+| --- | --- | --- | --- |
+| Thorax | 464 | 99 | 99 |
+| Os | 2 817 | 598 | 600 |
+| Genou | 5 778 | 826 | 1 656 |
+| Colonne | 236 | 51 | 51 |
+| Dents | 365 | 74 | 78 |
+
+Contrôle automatique (le script s'arrête sinon) : aucun patient et aucune radio n'ont d'images
+dans deux groupes.
 Le découpage est enregistré dans `data/splits/` et versionné avec DVC, pour que tout le monde
 entraîne sur les mêmes groupes.
 
@@ -259,6 +299,10 @@ Le script écrit `data/<type>/{train,val,test}/<classe>/` (pour les dents : un f
 par groupe), la liste des groupes dans `data/splits/` et les comptes dans
 `data/rapport_preparation.md`. Il refuse une source incomplète et dit ce qui manque ;
 `--accepter-incomplet` permet de continuer quand même.
+
+**Attention, pas encore aligné :** ce script fait son propre découpage, différent de
+`data/splits.csv` (partie précédente), et ne repère que les copies identiques octet pour octet.
+Ne pas comparer ses scores avec ceux obtenus sur `data/splits.csv`.
 
 ### Entraîner les modèles
 
@@ -352,6 +396,43 @@ cd -
 
 Une fois les dossiers vérifiés, les archives `.zip` peuvent être supprimées pour gagner de la place.
 
+### Produire l'inventaire et le découpage
+
+Une seule commande, depuis la racine du dépôt :
+
+```bash
+pip install dvc imagehash scipy pandas
+dvc repro
+```
+
+DVC lance le pipeline décrit dans `dvc.yaml` :
+
+```
+data/raw/ ──> inventaire ──> data/inventaire.csv ──> decoupage ──> data/splits.csv
+```
+
+| Étape | Script | Produit |
+| --- | --- | --- |
+| `inventaire` | `scripts/inventaire.py` | `data/inventaire.csv` : une ligne par image (jeu, chemin, étiquette, patient) |
+| `decoupage` | `scripts/decoupage.py` | `data/splits.csv` : la même chose, avec le groupe train, val ou test |
+
+Le fichier `dvc.lock` (dans Git) garde l'empreinte des données brutes, des scripts et des fichiers
+produits. Il prouve quel `splits.csv` vient de quelles données et de quel code. Avec les mêmes
+données brutes, `dvc repro` redonne exactement le même découpage.
+
+Pour vérifier que tout est à jour :
+
+```bash
+dvc status        # doit répondre : Data and pipelines are up to date.
+```
+
+Si un script ou une donnée brute change, `dvc status` le signale, et `dvc repro` relance
+seulement les étapes concernées.
+
+**Scripts et notebooks :** les notebooks (`notebooks/`) expliquent comment les données ont été
+explorées et pourquoi chaque choix a été fait. Les scripts (`scripts/`) produisent les fichiers.
+En cas de changement, c'est le script qu'on modifie : **les scripts font foi.**
+
 ### Arborescence obtenue
 
 ```
@@ -375,12 +456,16 @@ data/raw/
 - **Le genou utilise une version recadrée**, pas les radiographies d'origine.
 - **Pas d'identifiant patient pour l'os, la colonne et les dents.** Le découpage se fait par
   image. On ne peut donc pas garantir qu'un même patient n'est pas dans deux groupes.
-- **Les dents** : 517 fichiers mais seulement 231 radios, et 178 radios ont plusieurs étiquettes.
+- **Les dents** : 517 fichiers, 231 numéros de radio (228 radios uniques), et 178 radios ont plusieurs étiquettes.
   Le module dents répond donc **oui ou non pour chacun des 5 problèmes** (carie, dent incluse,
   infection, dent fracturée, couronne ou racine détruite). « Saine » veut dire qu'aucun problème
   n'est détecté.
 - **Classes déséquilibrées dans les jeux** : 1 fracture pour environ 5 os sains, très peu de
-  genoux en grade 4, seulement 13 dents fracturées.
+  genoux en grade 4, seulement 13 dents fracturées. Ces petites classes n'ont que quelques
+  images en validation et en test (1 seule dent fracturée en test), donc leurs scores ne veulent
+  presque rien dire.
+- **Les doublons ne sont pas tous détectés.** L'empreinte visuelle repère les copies identiques
+  ou presque. Une copie retournée, tournée ou fortement recadrée peut lui échapper.
 - **Le routeur peut tricher.** Chaque type de radio vient d'une seule source (un hôpital, un
   appareil, un format). Le routeur risque d'apprendre à reconnaître la source plutôt que la
   partie du corps. Pour le limiter, toutes les images passent en niveaux de gris et à la même
@@ -404,7 +489,9 @@ data/raw/
 | `tests/` | Les tests automatiques |
 | `.github/workflows/` | Les vérifications lancées à chaque pull request |
 | `docs/` | La présentation du projet et de l'architecture |
-| `notebooks/` | L'exploration des données (`01_inventaire.ipynb`) |
+| `notebooks/` | L'exploration des données : inventaire (`01_inventaire.ipynb`) et découpage (`02_decoupage.ipynb`) |
+| `scripts/` | Les scripts du pipeline de données : `inventaire.py` et `decoupage.py` |
+| `dvc.yaml`, `dvc.lock` | Le pipeline DVC et l'empreinte de ses entrées et sorties |
 | `data/` | Les images et les découpages (pas dans Git) |
 | `models/` | Les modèles entraînés (pas dans Git) |
 | `logs/` | Le journal des prédictions (pas dans Git) |
