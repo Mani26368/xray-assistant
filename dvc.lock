@@ -33,3 +33,20 @@ stages:
       hash: md5
       md5: 70667909b36a003cac9f949ca5cbc902
       size: 1319521
+  preparer_routeur:
+    cmd: python scripts/preparer_routeur.py
+    deps:
+    - path: data/splits.csv
+      hash: md5
+      md5: 70667909b36a003cac9f949ca5cbc902
+      size: 1319521
+    - path: scripts/preparer_routeur.py
+      hash: md5
+      md5: 09ee8b218b8c34f43acc7b040e70f484
+      size: 1725
+    outs:
+    - path: data/routeur
+      hash: md5
+      md5: 6328b94e4d4ec9594a68a9b3f00c9156.dir
+      size: 66066116
+      nfiles: 3027

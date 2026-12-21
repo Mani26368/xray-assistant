@@ -14,3 +14,11 @@ stages:
       - data/inventaire.csv
     outs:
       - data/splits.csv
+
+  preparer_routeur:
+    cmd: python scripts/preparer_routeur.py
+    deps:
+      - scripts/preparer_routeur.py
+      - data/splits.csv
+    outs:
+      - data/routeur
