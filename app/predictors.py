@@ -68,8 +68,10 @@ def build_router(cfg: dict, types: list[str]) -> Router:
     backend = cfg.get("backend", "mock")
     if backend == "mock":
         return MockRouter(types)
-    # Exemple à écrire par la Personne 1 :
-    # if backend == "torch": return TorchRouter(cfg["path"], types)
+    if backend == "torch":
+        from app.torch_router import TorchRouter  # PyTorch n'est chargé que si on en a besoin
+
+        return TorchRouter(cfg.get("path", "models/router.pt"), types)
     raise ValueError(f"Backend de routeur inconnu : {backend}")
 
 

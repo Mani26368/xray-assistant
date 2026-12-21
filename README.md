@@ -62,7 +62,7 @@ Installation sans Docker et tests : voir [Installation](docs/installation.md).
 | --- | --- |
 | API, interface, Docker, tests, CI | Fonctionnent avec des faux modèles |
 | Données : téléchargement, inventaire, découpage sans fuite (DVC) | Terminé |
-| Routeur | Entraîné ; intégration à l'API en cours |
+| Routeur | Entraîné (F1 macro 0,9974 sur le test) et branché dans l'API |
 | Modèles spécialisés | Scripts de préparation, d'entraînement et d'évaluation en place ; entraînement en cours |
 
 ## Licence
