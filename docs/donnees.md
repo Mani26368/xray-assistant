@@ -1,4 +1,4 @@
-[← Accueil](../README.md) · [Installation](installation.md) · [Données](donnees.md) · [Reproduire les données](reproduire-donnees.md) · [Pipeline](pipeline.md) · [Routeur](routeur.md) · [Limites](limites.md)
+[← Accueil](../README.md) · [Installation](installation.md) · [Données](donnees.md) · [Reproduire les données](reproduire-donnees.md) · [Pipeline](pipeline.md) · [Routeur](routeur.md) · [Modèles spécialisés](modeles.md) · [Limites](limites.md)
 
 ---
 
@@ -99,7 +99,8 @@ Ces chiffres viennent de l'inventaire (`scripts/inventaire.py`), qui produit
   (des boîtes autour des dents malades). Nos modèles classent une image entière, donc nous
   utilisons la version classification.
 - **Une radio, plusieurs classes :** les 517 images viennent de 231 radios panoramiques
-  (la source en annonce 232). Une radio de toute la mâchoire peut montrer plusieurs problèmes,
+  (la source en annonce 232 : le numéro 120 existe en deux versions presque identiques, comptées ici
+  comme une seule radio). Une radio de toute la mâchoire peut montrer plusieurs problèmes,
   donc 178 radios sur 231 apparaissent dans plusieurs classes. Toutes les images d'une même radio
   partagent le même identifiant et restent dans le même groupe au découpage.
 - **Ce qu'on n'utilise pas :** le dossier `Dental OPG (Object Detection)`, et en particulier

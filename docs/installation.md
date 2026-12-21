@@ -1,4 +1,4 @@
-[← Accueil](../README.md) · [Installation](installation.md) · [Données](donnees.md) · [Reproduire les données](reproduire-donnees.md) · [Pipeline](pipeline.md) · [Routeur](routeur.md) · [Limites](limites.md)
+[← Accueil](../README.md) · [Installation](installation.md) · [Données](donnees.md) · [Reproduire les données](reproduire-donnees.md) · [Pipeline](pipeline.md) · [Routeur](routeur.md) · [Modèles spécialisés](modeles.md) · [Limites](limites.md)
 
 ---
 
@@ -69,5 +69,20 @@ Puis ouvrir :
 | `POST /predict` | Reçoit une image, renvoie le type de radio, le résultat, la confiance et la carte de chaleur |
 | `POST /reload` | Relit `modules.yaml` sans redémarrer (utile pour changer de version de modèle) |
 
+**La carte de chaleur** (Grad-CAM) montre où le modèle a regardé. Elle ne prouve pas la cause du
+diagnostic. Démonstration technique, non clinique.
+
+Pour les dents, la réponse est par exemple `carie + incluse`, ou `saine`, et le champ
+`heatmap_label` dit pour quel problème la carte est faite.
+
 Chaque prédiction est notée dans `logs/predictions.jsonl` (date, type, résultat, confiance,
 temps de réponse).
+
+## Utiliser un vrai modèle
+
+1. Copier le fichier du modèle dans `models/<type>/model.pt` (par exemple `models/colonne/model.pt`).
+2. Mettre `backend: torch` pour ce type dans `modules.yaml`.
+3. Installer PyTorch : `pip install -r requirements-train.txt`.
+
+L'image Docker ne contient pas encore PyTorch, et le routeur est encore un faux modèle dans l'API
+(son intégration est en cours, voir [Le routeur](routeur.md)).

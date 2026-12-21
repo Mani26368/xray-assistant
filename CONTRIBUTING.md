@@ -36,6 +36,9 @@
 | `docs/` | La documentation et la présentation de l'architecture |
 | `notebooks/` | L'exploration des données et l'entraînement du routeur |
 | `scripts/` | Les scripts du pipeline de données |
+| `training/` | Préparation des images, entraînement et évaluation des modèles spécialisés |
+| `requirements-train.txt` | Les dépendances de l'entraînement (PyTorch) |
+| `reports/` | Les rapports d'évaluation par type (pas dans Git si produits localement) |
 | `dvc.yaml`, `dvc.lock` | Le pipeline DVC et l'empreinte de ses entrées et sorties |
 | `metrics/` | Les scores des modèles entraînés |
 | `data/` | Les images et les découpages (pas dans Git) |
