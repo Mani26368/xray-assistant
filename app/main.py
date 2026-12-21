@@ -47,7 +47,9 @@ def list_modules():
     return {
         "router": {"version": cfg["router"].get("version"), "threshold": cfg["router"]["threshold"]},
         "modules": {
-            n: {"labels": c["labels"], "threshold": c["threshold"], "version": c.get("version")}
+            # Un vrai modèle donne lui-même ses classes et sa version (lues dans model.pt).
+            n: {"labels": getattr(modules[n], "labels", c.get("labels")), "threshold": c["threshold"],
+                "version": getattr(modules[n], "version", c.get("version"))}
             for n, c in cfg["modules"].items()
         },
     }
@@ -90,7 +92,9 @@ async def predict(file: UploadFile = File(...)):
         record.update(status="unknown_type")
     else:
         mod_cfg = cfg["modules"][radio_type]
-        label, conf, heat = modules[radio_type].predict(image)
+        module = modules[radio_type]
+        label, conf, heat, extra = module.analyse(image)
+        version = getattr(module, "version", mod_cfg.get("version"))
         result = {
             "status": "ok",
             "radio_type": radio_type,
@@ -99,11 +103,12 @@ async def predict(file: UploadFile = File(...)):
             "confidence": conf,
             "uncertain": conf < mod_cfg["threshold"],
             "heatmap_png_base64": overlay_png_b64(image, heat),
-            "model_version": mod_cfg.get("version"),
+            "model_version": version,
+            **extra,
             "disclaimer": "Démonstration technique, non clinique. Le médecin garde la décision.",
         }
         record.update(status="ok", radio_type=radio_type, label=label, confidence=round(conf, 4),
-                      uncertain=result["uncertain"], model_version=mod_cfg.get("version"))
+                      uncertain=result["uncertain"], model_version=version)
 
     result["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
     record["latency_ms"] = result["latency_ms"]

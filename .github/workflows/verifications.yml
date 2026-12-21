@@ -21,7 +21,7 @@ jobs:
           pip install -r requirements-dev.txt ruff
 
       - name: Ruff
-        run: ruff check --select E9,F app ui tests
+        run: ruff check --select E9,F app ui tests training
 
       - name: Tests
         run: pytest -q
@@ -31,6 +31,7 @@ jobs:
           interdits=$(
             git ls-files | grep -E '^data/'
             git ls-files | grep -v '^docs/' | grep -iE '\.(dcm|png|jpg|jpeg|tif|tiff|bmp|nii)$'
+            git ls-files | grep -iE '\.(zip|pt|pth|onnx)$'
           ) || true
           if [ -n "$interdits" ]; then
             echo "Fichiers interdits dans Git :"
@@ -40,3 +41,22 @@ jobs:
 
       - name: Licence présente
         run: test -f LICENSE
+
+  # Tests du modèle : PyTorch est lourd, donc dans un job à part.
+  modele:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Installer PyTorch (CPU) et les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
+
+      - name: Tests du modèle
+        run: pytest -q tests/test_train.py tests/test_evaluate.py tests/test_gradcam.py tests/test_api.py
