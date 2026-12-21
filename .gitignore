@@ -16,3 +16,6 @@ models/*
 *.zip
 *.pt
 *.onnx
+
+# Matrices de confusion : images produites par training/evaluate.py
+reports/**/*.png
