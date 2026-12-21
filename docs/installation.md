@@ -33,15 +33,25 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Les 6 tests doivent passer. Ils n'ont pas besoin des données : ils utilisent les faux modèles.
+Aucun test n'a besoin des données : ils utilisent de fausses images. Le résultat dépend de ce qui est
+installé :
+
+| Ce qui est présent | Résultat |
+| --- | --- |
+| `requirements-dev.txt` seul (comme le premier job de la CI) | 18 tests passent, 5 fichiers de tests sont ignorés |
+| avec PyTorch, sans `models/router.pt` | 52 tests passent, 7 sont ignorés |
+| avec PyTorch et `models/router.pt` | 59 tests passent |
 
 ## Lancer l'application
 
-**Avec Docker** (le plus simple) :
+**Avec Docker** (le plus simple), avec les faux modèles :
 
 ```bash
 docker compose up --build
 ```
+
+L'image contient PyTorch en version CPU (`requirements-api-torch.txt`) : la première construction
+est donc longue. Pour les vrais modèles, voir [plus bas](#utiliser-les-vrais-modèles).
 
 **Sans Docker**, dans deux terminaux :
 
@@ -78,17 +88,45 @@ Pour les dents, la réponse est par exemple `carie + incluse`, ou `saine`, et le
 Chaque prédiction est notée dans `logs/predictions.jsonl` (date, type, résultat, confiance,
 temps de réponse).
 
-## Utiliser un vrai modèle
+## Utiliser les vrais modèles
 
-1. Copier le fichier du modèle dans `models/<type>/model.pt` (par exemple `models/colonne/model.pt`).
-2. Mettre `backend: torch` pour ce type dans `modules.yaml`.
-3. Installer PyTorch : `pip install -r requirements-train.txt`.
+Les modèles ne sont pas dans Git. Les récupérer sur le Drive de l'équipe et les copier ainsi :
 
-Pour le routeur, c'est le même principe : `models/router.pt` et `backend: torch` dans le bloc
-`router` de `modules.yaml` (voir [Le routeur](routeur.md)).
+```
+models/router.pt
+models/thorax/model.pt
+models/os/model.pt
+models/genou/model.pt
+models/colonne/model.pt
+models/dents/model.pt
+```
 
-L'image Docker ne contient pas encore PyTorch : les vrais modèles se lancent sans Docker pour
-l'instant.
+`modules.yaml` garde les faux modèles (développement et CI). `modules.torch.yaml` utilise les six vrais
+modèles. Si un fichier manque, l'API ne démarre pas et le message dit lequel.
+
+**Avec Docker :**
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.torch.yml up --build
+```
+
+Puis vérifier sur http://localhost:8000/modules que les versions sont celles des fichiers
+(par exemple `colonne-epoque5-...`) et non `v0-mock`.
+
+**Sans Docker**, après `pip install -r requirements-api-torch.txt` (Linux ou Windows) :
+
+```bash
+MODULES_CONFIG=modules.torch.yaml uvicorn app.main:app
+```
+
+Sous PowerShell : `$env:MODULES_CONFIG="modules.torch.yaml"; uvicorn app.main:app`.
+
+**Changer de version** (par exemple la version 2 des dents) : copier le fichier dans
+`models_v2/dents/model.pt`, mettre ce chemin pour `dents` dans `modules.torch.yaml`, puis appeler
+`POST /reload`. Pour revenir en arrière, remettre `models/dents/model.pt` et rappeler `POST /reload`.
+
+Les modèles répondent à toute image, même si ce n'est pas une radio : le refus « type inconnu » du
+routeur ne suffit pas à l'empêcher.
 
 **Vérifier le code comme la CI :**
 

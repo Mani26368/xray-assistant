@@ -1,0 +1,33 @@
+# Les VRAIS modèles. Utilisé par docker-compose.torch.yml (variable MODULES_CONFIG).
+# Il faut models/router.pt et les 5 fichiers models/<type>/model.pt (hors de Git).
+# Les classes, les seuils des dents et les versions sont lus dans les fichiers .pt.
+#
+# Changer de version : modifier `path` (par exemple models_v2/dents/model.pt pour les dents),
+# puis appeler POST /reload. Pour revenir en arrière, remettre l'ancien chemin.
+
+router:
+  backend: torch
+  path: models/router.pt
+  threshold: 0.60        # sous ce seuil -> "type inconnu", le système refuse de répondre
+
+modules:
+  thorax:
+    backend: torch
+    path: models/thorax/model.pt
+    threshold: 0.60      # sous ce seuil -> résultat marqué "incertain"
+  os:
+    backend: torch
+    path: models/os/model.pt
+    threshold: 0.60
+  genou:
+    backend: torch
+    path: models/genou/model.pt
+    threshold: 0.60
+  colonne:
+    backend: torch
+    path: models/colonne/model.pt
+    threshold: 0.60
+  dents:
+    backend: torch
+    path: models/dents/model.pt      # version 1 (par défaut) ; version 2 candidate : models_v2/...
+    threshold: 0.60

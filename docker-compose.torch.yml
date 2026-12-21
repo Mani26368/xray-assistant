@@ -1,0 +1,9 @@
+# Ajout pour les vrais modèles. À lancer avec le fichier de base :
+#   docker compose -f docker-compose.yml -f docker-compose.torch.yml up --build
+services:
+  api:
+    environment:
+      - MODULES_CONFIG=modules.torch.yaml
+    volumes:
+      - ./models_v2:/srv/models_v2
+      - ./modules.torch.yaml:/srv/modules.torch.yaml
