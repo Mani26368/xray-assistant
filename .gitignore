@@ -20,3 +20,9 @@ models/*
 # Matrices de confusion : images produites par training/evaluate.py
 reports/**/*.png
 modules.local.yaml
+
+# Version 2 des dents : images préparées, modèles et points de reprise restent hors de Git
+data_v2/
+models_v2/
+reprise_v2/
+reports_v2/**/*.png
