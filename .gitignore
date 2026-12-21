@@ -19,3 +19,4 @@ models/*
 
 # Matrices de confusion : images produites par training/evaluate.py
 reports/**/*.png
+modules.local.yaml
