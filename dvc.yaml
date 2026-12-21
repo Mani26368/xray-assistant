@@ -30,3 +30,23 @@ stages:
       - data/autre/medmnist
     outs:
       - data/routeur_autre
+
+  statistiques:
+    cmd: python scripts/statistiques.py
+    deps:
+      - scripts/statistiques.py
+      - data/splits.csv
+    metrics:
+      - metrics/statistiques.json:
+          cache: false
+    outs:
+      - metrics/statistiques.md:
+          cache: false
+
+  plis:
+    cmd: python scripts/plis.py
+    deps:
+      - scripts/plis.py
+      - data/splits.csv
+    outs:
+      - data/plis.csv

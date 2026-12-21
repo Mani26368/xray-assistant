@@ -68,3 +68,39 @@ stages:
       md5: c27e809237f08d9f8d9ff15579ca9cd1.dir
       size: 19306268
       nfiles: 901
+  statistiques:
+    cmd: python scripts/statistiques.py
+    deps:
+    - path: data/splits.csv
+      hash: md5
+      md5: 70667909b36a003cac9f949ca5cbc902
+      size: 1319521
+    - path: scripts/statistiques.py
+      hash: md5
+      md5: a506549cd1b20ffbda43314923b81e8b
+      size: 6900
+    outs:
+    - path: metrics/statistiques.json
+      hash: md5
+      md5: 54ea7562ac3fb80333d9d007cce5ef70
+      size: 5051
+    - path: metrics/statistiques.md
+      hash: md5
+      md5: 0405fc6f6e2075f0be2417d72107dc93
+      size: 2888
+  plis:
+    cmd: python scripts/plis.py
+    deps:
+    - path: data/splits.csv
+      hash: md5
+      md5: 70667909b36a003cac9f949ca5cbc902
+      size: 1319521
+    - path: scripts/plis.py
+      hash: md5
+      md5: f3506bcf2b97f9d126242c59662df13a
+      size: 2982
+    outs:
+    - path: data/plis.csv
+      hash: md5
+      md5: b97455420321276b68310e2d5c56fe40
+      size: 745777

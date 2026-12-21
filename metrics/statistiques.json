@@ -1,0 +1,225 @@
+{
+  "thorax": {
+    "unite": "image",
+    "multi_etiquettes": false,
+    "parts": {
+      "train": {
+        "images": 464,
+        "radios_uniques": 462,
+        "exemples": 464,
+        "par_classe": {
+          "normal": 228,
+          "tuberculose": 236
+        }
+      },
+      "val": {
+        "images": 99,
+        "radios_uniques": 99,
+        "exemples": 99,
+        "par_classe": {
+          "normal": 49,
+          "tuberculose": 50
+        }
+      },
+      "test": {
+        "images": 99,
+        "radios_uniques": 99,
+        "exemples": 99,
+        "par_classe": {
+          "normal": 49,
+          "tuberculose": 50
+        }
+      }
+    },
+    "baseline": {
+      "regle": "répondre toujours « tuberculose » (la classe la plus fréquente en train)",
+      "exactitude": 0.505,
+      "f1_macro": 0.336
+    },
+    "petites_classes_test": []
+  },
+  "os": {
+    "unite": "image",
+    "multi_etiquettes": false,
+    "parts": {
+      "train": {
+        "images": 2817,
+        "radios_uniques": 2615,
+        "exemples": 2817,
+        "par_classe": {
+          "pas_de_fracture": 2318,
+          "fracture": 499
+        }
+      },
+      "val": {
+        "images": 598,
+        "radios_uniques": 561,
+        "exemples": 598,
+        "par_classe": {
+          "pas_de_fracture": 488,
+          "fracture": 110
+        }
+      },
+      "test": {
+        "images": 600,
+        "radios_uniques": 561,
+        "exemples": 600,
+        "par_classe": {
+          "pas_de_fracture": 494,
+          "fracture": 106
+        }
+      }
+    },
+    "baseline": {
+      "regle": "répondre toujours « pas_de_fracture » (la classe la plus fréquente en train)",
+      "exactitude": 0.823,
+      "f1_macro": 0.452
+    },
+    "petites_classes_test": []
+  },
+  "genou": {
+    "unite": "image",
+    "multi_etiquettes": false,
+    "parts": {
+      "train": {
+        "images": 5778,
+        "radios_uniques": 2889,
+        "exemples": 5778,
+        "par_classe": {
+          "kl_0_1": 3332,
+          "kl_2": 1516,
+          "kl_3_4": 930
+        }
+      },
+      "val": {
+        "images": 826,
+        "radios_uniques": 413,
+        "exemples": 826,
+        "par_classe": {
+          "kl_0_1": 481,
+          "kl_2": 212,
+          "kl_3_4": 133
+        }
+      },
+      "test": {
+        "images": 1656,
+        "radios_uniques": 828,
+        "exemples": 1656,
+        "par_classe": {
+          "kl_0_1": 935,
+          "kl_2": 447,
+          "kl_3_4": 274
+        }
+      }
+    },
+    "baseline": {
+      "regle": "répondre toujours « kl_0_1 » (la classe la plus fréquente en train)",
+      "exactitude": 0.565,
+      "f1_macro": 0.241
+    },
+    "petites_classes_test": []
+  },
+  "colonne": {
+    "unite": "image",
+    "multi_etiquettes": false,
+    "parts": {
+      "train": {
+        "images": 236,
+        "radios_uniques": 236,
+        "exemples": 236,
+        "par_classe": {
+          "normal": 49,
+          "spondylolisthesis": 55,
+          "scoliose": 132
+        }
+      },
+      "val": {
+        "images": 51,
+        "radios_uniques": 51,
+        "exemples": 51,
+        "par_classe": {
+          "normal": 11,
+          "spondylolisthesis": 12,
+          "scoliose": 28
+        }
+      },
+      "test": {
+        "images": 51,
+        "radios_uniques": 51,
+        "exemples": 51,
+        "par_classe": {
+          "normal": 11,
+          "spondylolisthesis": 12,
+          "scoliose": 28
+        }
+      }
+    },
+    "baseline": {
+      "regle": "répondre toujours « scoliose » (la classe la plus fréquente en train)",
+      "exactitude": 0.549,
+      "f1_macro": 0.236
+    },
+    "petites_classes_test": []
+  },
+  "dents": {
+    "unite": "radio",
+    "multi_etiquettes": true,
+    "parts": {
+      "train": {
+        "images": 365,
+        "radios_uniques": 160,
+        "exemples": 160,
+        "par_classe": {
+          "carie": 81,
+          "incluse": 61,
+          "infection": 17,
+          "fracturee": 12,
+          "couronne_racine_detruite": 36
+        },
+        "sans_probleme": 32
+      },
+      "val": {
+        "images": 74,
+        "radios_uniques": 34,
+        "exemples": 34,
+        "par_classe": {
+          "carie": 20,
+          "incluse": 11,
+          "infection": 2,
+          "fracturee": 0,
+          "couronne_racine_detruite": 8
+        },
+        "sans_probleme": 8
+      },
+      "test": {
+        "images": 78,
+        "radios_uniques": 34,
+        "exemples": 34,
+        "par_classe": {
+          "carie": 18,
+          "incluse": 14,
+          "infection": 4,
+          "fracturee": 1,
+          "couronne_racine_detruite": 8
+        },
+        "sans_probleme": 7
+      }
+    },
+    "baseline": {
+      "regle": "répondre toujours « oui » pour chaque problème",
+      "f1_par_classe": {
+        "carie": 0.692,
+        "incluse": 0.583,
+        "infection": 0.211,
+        "fracturee": 0.057,
+        "couronne_racine_detruite": 0.381
+      },
+      "f1_macro": 0.385
+    },
+    "petites_classes_test": [
+      "infection",
+      "fracturee",
+      "couronne_racine_detruite"
+    ]
+  }
+}
