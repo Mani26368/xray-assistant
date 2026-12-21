@@ -1,4 +1,4 @@
-[← Accueil](../README.md) · [Installation](installation.md) · [Données](donnees.md) · [Reproduire les données](reproduire-donnees.md) · [Pipeline](pipeline.md) · [Routeur](routeur.md) · [Limites](limites.md)
+[← Accueil](../README.md) · [Installation](installation.md) · [Données](donnees.md) · [Reproduire les données](reproduire-donnees.md) · [Pipeline](pipeline.md) · [Routeur](routeur.md) · [Modèles spécialisés](modeles.md) · [Limites](limites.md)
 
 ---
 
@@ -14,8 +14,10 @@ Ce que le projet ne garantit pas, et pourquoi.
 - **Le genou utilise une version recadrée**, pas les radiographies d'origine.
 - **Pas d'identifiant patient pour l'os, la colonne et les dents.** Le découpage se fait par
   image. On ne peut donc pas garantir qu'un même patient n'est pas dans deux groupes.
-- **Les dents** : 517 images pour seulement 231 radios, et 178 radios ont plusieurs étiquettes.
-  Le module dents doit choisir : garder une seule étiquette par radio, ou en prédire plusieurs.
+- **Les dents** : 517 fichiers, 231 numéros de radio (228 radios uniques), et 178 radios ont plusieurs
+  étiquettes. Le module dents répond donc **oui ou non pour chacun des 5 problèmes** (carie, dent
+  incluse, infection, dent fracturée, couronne ou racine détruite). « Saine » veut dire qu'aucun
+  problème n'est détecté.
 - **Classes déséquilibrées dans les jeux** : 1 fracture pour environ 5 os sains, très peu de
   genoux en grade 4, seulement 13 dents fracturées. Ces petites classes n'ont que quelques
   images en validation et en test (1 seule dent fracturée en test), donc leurs scores ne veulent
