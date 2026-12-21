@@ -50,3 +50,21 @@ stages:
       md5: 6328b94e4d4ec9594a68a9b3f00c9156.dir
       size: 66066116
       nfiles: 3027
+  preparer_autre:
+    cmd: python scripts/preparer_autre.py
+    deps:
+    - path: data/autre/medmnist
+      hash: md5
+      md5: 7a7dc3b126d29ef243d061381bfe73af.dir
+      size: 919128153
+      nfiles: 4
+    - path: scripts/preparer_autre.py
+      hash: md5
+      md5: 2d424bf47af054d62e58c5060b088461
+      size: 2367
+    outs:
+    - path: data/routeur_autre
+      hash: md5
+      md5: c27e809237f08d9f8d9ff15579ca9cd1.dir
+      size: 19306268
+      nfiles: 901
