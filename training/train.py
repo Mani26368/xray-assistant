@@ -20,8 +20,9 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
 from app.modele import construire_modele, preparer_image
-from training.prepare_data import CLASSES, GRAINE
+from training.prepare_data import CLASSES
 
+GRAINE = 42
 MULTI_ETIQUETTES = {"dents"}  # plusieurs réponses « oui » possibles sur une même radio
 POIDS_MAX = 10.0
 

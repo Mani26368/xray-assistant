@@ -285,24 +285,23 @@ test reste une image de test partout.
 
 Contrôle automatique (le script s'arrête sinon) : aucun patient et aucune radio n'ont d'images
 dans deux groupes.
-Le découpage est enregistré dans `data/splits/` et versionné avec DVC, pour que tout le monde
-entraîne sur les mêmes groupes.
+Le découpage est enregistré dans `data/splits.csv` et suivi par DVC (`dvc.lock`), pour que tout le
+monde entraîne sur les mêmes groupes.
 
 ### Préparer les données pour l'entraînement
 
 ```bash
 pip install -r requirements-train.txt
-python -m training.prepare_data --source data/raw      # ou --source ../data.zip
+dvc repro                          # produit data/splits.csv
+python -m training.prepare_data    # prépare les images
 ```
 
-Le script écrit `data/<type>/{train,val,test}/<classe>/` (pour les dents : un fichier `labels.csv`
-par groupe), la liste des groupes dans `data/splits/` et les comptes dans
-`data/rapport_preparation.md`. Il refuse une source incomplète et dit ce qui manque ;
-`--accepter-incomplet` permet de continuer quand même.
-
-**Attention, pas encore aligné :** ce script fait son propre découpage, différent de
-`data/splits.csv` (partie précédente), et ne repère que les copies identiques octet pour octet.
-Ne pas comparer ses scores avec ceux obtenus sur `data/splits.csv`.
+`prepare_data.py` ne découpe rien : il suit la colonne `split` de `data/splits.csv`. Les images
+abîmées ou retirées n'y figurent pas, elles ne sont donc jamais lues. Il écrit des PNG gris 8 bits
+de 224 x 224 (bandes noires pour ne pas déformer) dans `data/<type>/{train,val,test}/<classe>/`.
+Les 5 grades du genou sont regroupés en 3 classes. Pour les dents, les lignes d'une même radio
+unique sont réunies en une image, avec 5 réponses oui ou non dans `labels.csv`. Les comptes sont
+dans `data/rapport_preparation.md`.
 
 ### Entraîner les modèles
 

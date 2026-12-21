@@ -1,129 +1,135 @@
-"""Tests de la préparation des données, avec de fausses petites images."""
+"""Tests de la préparation des données, avec un faux splits.csv et de fausses images."""
 import csv
-import io
-import zipfile
 
 import numpy as np
 import pytest
 from PIL import Image
 
+from app.pretraitement import mettre_au_carre, vers_gris_8_bits
 from training import prepare_data as prep
 
-DENTS = "data/raw/dents/Dental OPG XRAY Dataset/Dental OPG (Classification)"
+ENTETE = ["jeu", "chemin", "label", "patient_id", "split_source", "groupe", "split"]
+# (jeu, fichier, label, groupe, split)
+LIGNES = [
+    ("thorax", "thorax/a.png", "normal", "thorax_g0", "train"),
+    ("thorax", "thorax/b.png", "tuberculose", "thorax_g1", "test"),
+    ("os", "os/Fractured/x.jpg", "fracture", "os_g0", "val"),
+    ("os", "os/Non_fractured/x.jpg", "pas_de_fracture", "os_g1", "val"),  # même nom de fichier
+    ("genou", "genou/1L.png", "kl_0", "genou_1", "train"),
+    ("genou", "genou/1R.png", "kl_4", "genou_1", "train"),
+    ("colonne", "colonne/c.JPG", "scoliose", "colonne_c", "test"),
+    ("dents", "dents/Caries/65.jpg", "carie", "dents_g0", "train"),
+    ("dents", "dents/Healthy Teeth/65.jpg", "saine", "dents_g0", "train"),
+    ("dents", "dents/Impacted teeth/128.jpg", "incluse", "dents_g0", "train"),
+    ("dents", "dents/Healthy Teeth/7.jpg", "saine", "dents_g1", "val"),
+]
 
 
-def png(valeur, taille=(40, 30)):
-    tampon = io.BytesIO()
-    Image.new("L", taille, valeur).save(tampon, format="PNG")
-    return tampon.getvalue()
+def creer(racine, lignes=LIGNES, antislash=False):
+    """Écrit les fausses images et le faux data/splits.csv."""
+    splits = racine / "data" / "splits.csv"
+    splits.parent.mkdir(parents=True, exist_ok=True)
+    with splits.open("w", newline="", encoding="utf-8") as f:
+        ecrivain = csv.writer(f)
+        ecrivain.writerow(ENTETE)
+        for jeu, fichier, label, groupe, split in lignes:
+            chemin = racine / "data" / "raw" / fichier
+            chemin.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (400, 200), (200, 200, 200)).save(chemin)
+            relatif = f"data/raw/{fichier}"
+            if antislash:
+                relatif = relatif.replace("/", "\\")
+            ecrivain.writerow([jeu, relatif, label, groupe, "", groupe, split])
+    return splits
 
 
-def fichiers_factices():
-    fichiers = {f"data/raw/thorax/shenzhen/CHNCXR_{i:04d}_{i % 2}.png": png(i) for i in range(1, 21)}
-    # 10 radios dentaires, chacune copiée dans "Healthy Teeth" et "Caries".
-    for i in range(10):
-        fichiers[f"{DENTS}/Healthy Teeth/{i}.jpg"] = png(100 + i)
-        fichiers[f"{DENTS}/Caries/{i}.jpg"] = png(100 + i)
-    # Genou : découpage imposé, deux genoux par patient.
-    for n, partie in enumerate(["train", "val", "test"]):
-        for cote in "LR":
-            fichiers[f"data/raw/genou/{partie}/4/900{n}{cote}.png"] = png(200 + n)
-    return fichiers
+def preparer(racine, **options):
+    return prep.preparer(racine / "data/splits.csv", racine / "data", racine, **options)
 
 
-ATTENDU = {"thorax": 20, "dents": 20, "genou": 6}
+def pngs(dossier):
+    return sorted(dossier.glob("*.png"))
 
 
-def faire_zip(chemin, fichiers):
-    with zipfile.ZipFile(chemin, "w", zipfile.ZIP_DEFLATED) as z:
-        for nom, contenu in fichiers.items():
-            z.writestr(nom, contenu)
-    return chemin
+@pytest.mark.parametrize("antislash", [False, True])
+def test_images_rangees_selon_la_colonne_split(tmp_path, antislash):
+    creer(tmp_path, antislash=antislash)
+    preparer(tmp_path)
+    data = tmp_path / "data"
+
+    assert len(pngs(data / "thorax/train/normal")) == 1
+    assert len(pngs(data / "thorax/test/tuberculose")) == 1
+    assert len(pngs(data / "os/val/fracture")) == 1
+    assert len(pngs(data / "os/val/pas_de_fracture")) == 1
+    assert len(pngs(data / "genou/train/kl_0_1")) == 1  # kl_0 -> kl_0_1
+    assert len(pngs(data / "genou/train/kl_3_4")) == 1  # kl_4 -> kl_3_4
+    assert len(pngs(data / "colonne/test/scoliose")) == 1
+    with Image.open(pngs(data / "thorax/train/normal")[0]) as image:
+        assert image.mode == "L" and image.size == (224, 224)
 
 
-def lire_csv(chemin):
-    with chemin.open(encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+def test_dents_une_image_par_radio_avec_cinq_reponses(tmp_path):
+    creer(tmp_path)
+    preparer(tmp_path)
+
+    def lire(partie):
+        with (tmp_path / "data/dents" / partie / "labels.csv").open(encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+
+    (train,), (val,) = lire("train"), lire("val")
+    assert [train[c] for c in prep.CLASSES["dents"]] == ["1", "1", "0", "0", "0"]  # carie + incluse
+    assert [val[c] for c in prep.CLASSES["dents"]] == ["0"] * 5  # saine
+    assert len(pngs(tmp_path / "data/dents/train")) == 1
 
 
-def test_preparation_complete(tmp_path):
-    source = faire_zip(tmp_path / "data.zip", fichiers_factices())
-    comptes, manques = prep.preparer(source, tmp_path / "data", attendu=ATTENDU)
-
-    assert manques == []
-    assert sum(comptes["thorax"][p]["images"] for p in prep.PARTS) == 20
-    assert len(list((tmp_path / "data/thorax/train/tuberculose").glob("*.png"))) == 7
-    assert (tmp_path / "data/genou/val/kl_3_4").is_dir()
-    assert not (tmp_path / "data/_en_cours").exists()
+def test_les_images_non_listees_ne_sont_pas_lues(tmp_path):
+    creer(tmp_path)
+    (tmp_path / "data/raw/os/abimee.jpg").write_bytes(b"pas une image")
+    comptes = preparer(tmp_path)
+    assert sum(c["images"] for (jeu, _), c in comptes.items() if jeu == "os") == 2
 
 
-def test_une_radio_dentaire_reste_dans_un_seul_groupe(tmp_path):
-    source = faire_zip(tmp_path / "data.zip", fichiers_factices())
-    prep.preparer(source, tmp_path / "data", attendu=ATTENDU)
-
-    lignes = lire_csv(tmp_path / "data/splits/dents.csv")
-    assert len(lignes) == 10  # 20 fichiers, mais 10 radios
-    for partie in prep.PARTS:
-        for ligne in lire_csv(tmp_path / "data/dents" / partie / "labels.csv"):
-            assert ligne["carie"] == "1" and ligne["incluse"] == "0"
+def test_image_listee_absente(tmp_path):
+    creer(tmp_path)
+    (tmp_path / "data/raw/thorax/a.png").unlink()
+    with pytest.raises(prep.ErreurPreparation, match="introuvables"):
+        preparer(tmp_path)
+    assert not (tmp_path / "data/thorax").exists()
 
 
-def test_deux_versions_d_une_radio_sont_regroupees():
-    images = [
-        {"personne": "120", "empreinte": "a", "imposé": None},
-        {"personne": "120", "empreinte": "b", "imposé": None},  # même nom, retouchée
-        {"personne": "7", "empreinte": "b", "imposé": None},    # autre nom, même contenu
-        {"personne": "8", "empreinte": "c", "imposé": None},
-    ]
-    assert sorted(len(g) for g in prep.regrouper(images)) == [1, 3]
+def test_splits_absent(tmp_path):
+    with pytest.raises(prep.ErreurPreparation, match="dvc repro"):
+        preparer(tmp_path)
 
 
-def test_etiquettes_rares_presentes_partout():
-    parties = prep.decouper([["rare"]] * 13 + [["courant"]] * 200)
-    rares = parties[:13]
-    assert set(rares) == set(prep.PARTS)
-    assert parties == prep.decouper([["rare"]] * 13 + [["courant"]] * 200)  # graine fixe
+@pytest.mark.parametrize("ligne, message", [
+    (("thorax", "thorax/z.png", "rhume", "g9", "train"), "Ligne inconnue"),
+    (("thorax", "thorax/z.png", "normal", "thorax_g0", "test"), "deux splits"),
+])
+def test_ligne_incoherente_refusee(tmp_path, ligne, message):
+    creer(tmp_path, LIGNES + [ligne])
+    with pytest.raises(prep.ErreurPreparation, match=message):
+        preparer(tmp_path)
+
+
+def test_preparation_existante_non_ecrasee_et_radios_brutes_protegees(tmp_path):
+    splits = creer(tmp_path)
+    preparer(tmp_path)
+    with pytest.raises(prep.ErreurPreparation, match="existe déjà"):
+        preparer(tmp_path)
+    preparer(tmp_path, ecraser=True)
+
+    # Sortie mal choisie : data/raw/genou/train contiendrait les originaux.
+    creer(tmp_path, [("genou", "genou/train/1L.png", "kl_2", "genou_1", "train")])
+    with pytest.raises(prep.ErreurPreparation, match="radios brutes"):
+        prep.preparer(splits, tmp_path / "data/raw", tmp_path, ecraser=True)
+    assert (tmp_path / "data/raw/genou/train/1L.png").is_file()
 
 
 def test_image_16_bits_pas_blanche():
     valeurs = np.linspace(1000, 40000, 64 * 64).reshape(64, 64).astype(np.uint16)
-    sortie = np.asarray(prep.vers_gris_8_bits(Image.fromarray(valeurs)))
+    sortie = np.asarray(vers_gris_8_bits(Image.fromarray(valeurs)))
     assert sortie.dtype == np.uint8
     assert sortie.min() == 0 and sortie.max() == 255
     assert 100 < sortie.mean() < 155
-
-
-def test_grande_image_reduite():
-    assert prep.vers_gris_8_bits(Image.new("RGB", (3000, 1500))).size == (512, 256)
-
-
-def test_dossier_incomplet_refuse(tmp_path):
-    fichiers = fichiers_factices()
-    del fichiers["data/raw/thorax/shenzhen/CHNCXR_0001_1.png"]
-    source = faire_zip(tmp_path / "data.zip", fichiers)
-
-    with pytest.raises(prep.SourceIncomplete, match="thorax : 19 images lisibles sur 20"):
-        prep.preparer(source, tmp_path / "data", attendu=ATTENDU)
-    assert not (tmp_path / "data/thorax").exists()
-
-
-def test_zip_coupe_refuse_puis_recupere(tmp_path):
-    complet = faire_zip(tmp_path / "data.zip", fichiers_factices()).read_bytes()
-    dernier = complet.rfind(b"PK\x03\x04", 0, complet.find(b"PK\x01\x02"))
-    coupe = tmp_path / "coupe.zip"
-    coupe.write_bytes(complet[: dernier + 90] + bytes(500))  # fin remplacée par des zéros
-
-    with pytest.raises(prep.SourceIncomplete, match="incomplet"):
-        prep.preparer(coupe, tmp_path / "data", attendu=ATTENDU)
-
-    comptes, manques = prep.preparer(coupe, tmp_path / "data", accepter_incomplet=True, attendu=ATTENDU)
-    assert any("abîmé" in m for m in manques)
-    assert sum(comptes["thorax"][p]["images"] for p in prep.PARTS) == 20
-
-
-def test_preparation_existante_non_ecrasee(tmp_path):
-    source = faire_zip(tmp_path / "data.zip", fichiers_factices())
-    prep.preparer(source, tmp_path / "data", attendu=ATTENDU)
-    with pytest.raises(prep.SourceIncomplete, match="existe déjà"):
-        prep.preparer(source, tmp_path / "data", attendu=ATTENDU)
-    prep.preparer(source, tmp_path / "data", ecraser=True, attendu=ATTENDU)
+    assert 100 < np.asarray(mettre_au_carre(Image.fromarray(valeurs))).mean() < 155
