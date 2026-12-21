@@ -11,7 +11,7 @@ from PIL import Image
 from app.gradcam import grad_cam, normaliser
 from app.modele import construire_modele, preparer_image, reponse_dents
 from app.predictors import Module
-from app.pretraitement import TAILLE, vers_gris_8_bits, zone_utile
+from app.pretraitement import TAILLE, lire_taille, vers_gris_8_bits, zone_utile
 
 
 class TorchModule(Module):
@@ -22,9 +22,8 @@ class TorchModule(Module):
         fichier = torch.load(chemin, map_location="cpu", weights_only=True)
         if fichier["type"] != type_radio:
             raise ValueError(f"{chemin} est un modèle « {fichier['type']} », pas « {type_radio} ».")
-        # La préparation des images est fixe : un modèle appris à une autre taille serait faux.
-        if fichier.get("taille", TAILLE) != TAILLE:
-            raise ValueError(f"{chemin} attend des images de {fichier['taille']} pixels, l'API en fait {TAILLE}.")
+        # Les images sont préparées à la taille apprise. Modèles sans indication : carré de 224.
+        self.taille = lire_taille(fichier.get("taille", TAILLE))
 
         self.labels = fichier["classes"]
         self.seuils = fichier["seuils"]  # un seuil par problème, ou None s'il n'y a qu'une réponse
@@ -36,7 +35,7 @@ class TorchModule(Module):
 
     def analyse(self, image: Image.Image):
         """(réponse, confiance, carte, informations en plus)."""
-        entree = preparer_image(image).unsqueeze(0)
+        entree = preparer_image(image, taille=self.taille).unsqueeze(0)
         with torch.no_grad():
             sorties = self.modele(entree)[0]
 
@@ -52,7 +51,7 @@ class TorchModule(Module):
 
         carte = grad_cam(self.modele, entree, classe)
         # On retire les bandes noires ajoutées autour de la radio, pour que la carte se superpose juste.
-        gauche, haut, droite, bas = zone_utile(vers_gris_8_bits(image).size)
+        gauche, haut, droite, bas = zone_utile(vers_gris_8_bits(image).size, self.taille)
         carte = normaliser(carte[haut:bas, gauche:droite])
         return reponse, float(confiance), carte, {"heatmap_label": self.labels[classe]}
 
