@@ -3,3 +3,8 @@ numpy
 pillow
 torch
 torchvision
+# Pipeline de données (dvc repro)
+dvc
+imagehash
+scipy
+pandas

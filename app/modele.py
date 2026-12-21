@@ -3,19 +3,15 @@
 Si l'API préparait les images autrement que l'entraînement, le modèle se tromperait.
 Ces fonctions sont donc écrites une seule fois, ici (dans app/, qui est copié dans Docker).
 """
-from PIL import Image, ImageOps
+from PIL import Image
 from torch import nn
 from torchvision import models, transforms
 
-TAILLE = 224
+from app.pretraitement import mettre_au_carre
+
 # Couleurs moyennes d'ImageNet : ResNet18 a appris avec des images normalisées ainsi.
 MOYENNE = [0.485, 0.456, 0.406]
 ECART = [0.229, 0.224, 0.225]
-
-
-def mettre_au_carre(image: Image.Image) -> Image.Image:
-    """Gris, puis carré de 224 pixels avec des bandes noires : la radio n'est pas déformée."""
-    return ImageOps.pad(image.convert("L"), (TAILLE, TAILLE), color=0)
 
 
 _EN_TENSEUR = transforms.Compose([
