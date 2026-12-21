@@ -1,7 +1,7 @@
 """Mesure un modèle sur le groupe test de data/splits.csv.
 
     python -m training.evaluate --type colonne
-    python -m training.evaluate --type colonne --modele <dossier>/colonne.pt --rapports <dossier>
+    python -m training.evaluate --type colonne --modele <dossier>/colonne/model.pt --rapports <dossier>
 
 Écrit reports/<type>/resume.md et reports/<type>/matrice_confusion.png.
 Les images brutes passent par la même préparation que dans l'API (app/pretraitement.py).
@@ -144,7 +144,7 @@ def avertissement(nom, exemples):
 def evaluer(type_radio, splits="data/splits.csv", racine=".", modele=None, rapports="reports",
             lot=32, ouvriers=0, appareil=None):
     appareil = appareil or ("cuda" if torch.cuda.is_available() else "cpu")
-    modele = Path(modele or f"models/{type_radio}.pt")
+    modele = Path(modele or f"models/{type_radio}/model.pt")
     classes = prep.CLASSES[type_radio]
     reseau, contenu = charger_modele(modele, type_radio, appareil)
     exemples = exemples_test(splits, racine, type_radio)
@@ -209,7 +209,7 @@ def main(argv=None):
     sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--type", required=True, choices=list(prep.CLASSES))
-    parser.add_argument("--modele", help="défaut : models/<type>.pt")
+    parser.add_argument("--modele", help="défaut : models/<type>/model.pt")
     parser.add_argument("--splits", default="data/splits.csv")
     parser.add_argument("--racine", default=".", help="dossier d'où partent les chemins de splits.csv")
     parser.add_argument("--rapports", default="reports")

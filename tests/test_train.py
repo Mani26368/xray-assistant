@@ -46,7 +46,7 @@ def lancer(type_radio, donnees, sortie, **options):
 def test_entrainement_ecrit_un_modele_utilisable(type_radio, donnees, tmp_path):
     lancer(type_radio, donnees, tmp_path / "models", epoques=1)
 
-    fichier = torch.load(tmp_path / "models" / f"{type_radio}.pt", weights_only=True)
+    fichier = torch.load(tmp_path / "models" / type_radio / "model.pt", weights_only=True)
     assert fichier["classes"] == CLASSES[type_radio]
     modele = commun.construire_modele(len(fichier["classes"]))
     modele.load_state_dict(fichier["modele"])
