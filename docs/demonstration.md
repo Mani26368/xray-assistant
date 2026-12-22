@@ -44,8 +44,11 @@ Une seule fois. Sans compte, personne ne peut se connecter. La procédure est da
 l'API (le mot de passe est demandé au clavier, 10 caractères au moins) :
 
 ```bash
-docker compose exec api python -m app.auth ajouter admin --nom "Administrateur du service" --role administrateur
+docker compose exec api python -m app.auth ajouter --nom "Administrateur du service" --role administrateur
 ```
+
+La commande affiche le **matricule** du compte, donné automatiquement selon le rôle (`ADM-0001` pour le premier
+administrateur). **Le noter** : on se connecte avec ce matricule et le mot de passe.
 
 Puis se connecter sur http://localhost:8080. Le compte est écrit dans `comptes/comptes.json`, jamais dans
 Git. Cet administrateur peut ensuite créer des comptes de médecins (onglet **Comptes**).
@@ -88,11 +91,12 @@ curl http://localhost:8000/health
 Réponse attendue : `{"status":"ok"}`.
 
 **2. Se connecter, puis voir les versions des modèles.** Les autres routes demandent une session. Avec
-`curl`, garder le cookie dans un fichier (le mot de passe est demandé au clavier) :
+`curl`, garder le cookie dans un fichier. Le champ envoyé s'appelle `identifiant` mais il contient le
+**matricule** du compte (`ADM-0001`, en majuscules ou en minuscules) ; remplacer `...` par le mot de passe :
 
 ```bash
 curl -c session.txt -X POST http://localhost:8000/auth/connexion \
-     -H "Content-Type: application/json" -d '{"identifiant": "admin", "mot_de_passe": "..."}'
+     -H "Content-Type: application/json" -d '{"identifiant": "ADM-0001", "mot_de_passe": "..."}'
 curl -b session.txt http://localhost:8000/modules
 ```
 
@@ -189,7 +193,7 @@ Ne pas supprimer les conteneurs ni les images d'autres projets sur la même mach
 | **Docker Desktop fermé** | Toute commande `docker` échoue avec une erreur de connexion au moteur | Ouvrir Docker Desktop, attendre qu'il indique qu'il tourne, relancer la commande. |
 | **Modèle manquant** | `ps` ne montre jamais `healthy` ; l'API s'arrête au démarrage | Lire le message : `docker compose -f docker-compose.yml -f docker-compose.torch.yml logs api`. Il nomme le fichier manquant. Le copier depuis le Drive dans `models/` (liste dans [Installation](installation.md#utiliser-les-vrais-modèles)), puis relancer. |
 | **API pas « healthy »** | `(health: starting)` ou `(unhealthy)` | Attendre : le service a 60 secondes de délai au démarrage pour charger les modèles. Au-delà, lire les journaux de l'API (même commande que ci-dessus). Tant qu'elle n'est pas saine, le site et l'interface ne démarrent pas. |
-| **Mauvais mot de passe, puis refus** | 401, puis 429 | Après 5 échecs en 15 minutes, l'identifiant est bloqué 15 minutes. Un administrateur peut donner un mot de passe provisoire : `docker compose exec api python -m app.auth mot-de-passe <identifiant>`. |
+| **Mauvais mot de passe, puis refus** | 401, puis 429 | Après 5 échecs en 15 minutes, le matricule est bloqué 15 minutes. Un administrateur peut donner un mot de passe provisoire : `docker compose exec api python -m app.auth mot-de-passe <matricule>`. |
 | **`/modules` ou `/predict` répondent 401** | « Connexion requise. » | Se connecter d'abord (partie 5, étape 2). Un redémarrage de l'API déconnecte tout le monde. |
 | **`/reload` répond 403** | « Réservé aux administrateurs. » | Se connecter avec le compte administrateur, pas avec un compte de médecin. |
 | **`/modules` ne change pas après `/reload`** | Même version qu'avant | Voir [Retour en arrière, « Bon à savoir »](retour-en-arriere.md#bon-à-savoir) : redémarrer le conteneur de l'API, sans reconstruire. |
