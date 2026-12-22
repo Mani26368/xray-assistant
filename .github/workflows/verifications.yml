@@ -60,3 +60,33 @@ jobs:
 
       - name: Tests du modèle
         run: pytest -q tests/test_train.py tests/test_evaluate.py tests/test_gradcam.py tests/test_api.py tests/test_dents_v2.py
+
+  # L'image Docker de l'API, avec la configuration factice (modules.yaml) :
+  # pas de PyTorch ni de vrais modèles, pour rester rapide.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image (sans PyTorch)
+        run: docker build --build-arg REQUIREMENTS=requirements.txt -t xray-api-ci .
+
+      - name: Lancer l'API
+        run: docker run -d --name xray-api-ci -p 8000:8000 xray-api-ci
+
+      - name: Attendre /health et vérifier la réponse
+        run: |
+          for i in $(seq 1 30); do
+            reponse=$(curl -fs http://localhost:8000/health) && break
+            sleep 2
+          done
+          echo "Réponse : $reponse"
+          test "$reponse" = '{"status":"ok"}'
+
+      - name: Journal du conteneur (en cas d'échec)
+        if: failure()
+        run: docker logs xray-api-ci
+
+      - name: Arrêter le conteneur
+        if: always()
+        run: docker rm -f xray-api-ci
