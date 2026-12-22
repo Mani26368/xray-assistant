@@ -1143,3 +1143,58 @@ body.theme-clair .note-confidentialite { color: #1f4c46; }
   .porte-flux li:not(:last-child)::after { display: none; }
 }
 @media (max-width: 980px) { .porte-centre { justify-content: center; } }
+
+/* porte d'entrée : connexion et état du service côte à côte, en duo centré ; cartes en verre */
+.porte-centre { flex-direction: row; justify-content: center; align-items: center; gap: 20px; padding: 48px 20px 96px; }
+.porte-etat { position: static; display: block; align-self: center; width: 250px; margin: 0; }
+.porte-carte, .porte-etat {
+  background: rgba(12, 20, 34, 0.4);
+  border: 1px solid rgba(143, 227, 216, 0.16);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow: 0 24px 70px -30px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.porte-carte .champ input { background: rgba(6, 11, 20, 0.55); }
+.porte-carte .politique-session { border-top-color: rgba(148, 170, 200, 0.18); }
+.porte-flux { display: grid; gap: 0; }
+.porte-flux li { padding: 0 0 8px 16px; }
+.porte-flux li:not(:last-child)::after { display: block; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .porte-carte, .porte-etat { background: rgba(12, 20, 34, 0.9); } }
+@media (max-width: 900px) {
+  .porte-centre { flex-direction: column; justify-content: center; }
+  .porte-etat { width: 430px; max-width: 100%; }
+  .porte-flux { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .porte-flux li { padding-bottom: 0; }
+  .porte-flux li:not(:last-child)::after { display: none; }
+}
+.porte-fond.avec-image img { opacity: 0.62; object-position: 50% 30%; }
+.porte-fond::after { background:
+    radial-gradient(ellipse at 50% 45%, rgba(6, 10, 18, 0.35) 0%, rgba(6, 10, 18, 0.62) 60%, rgba(6, 10, 18, 0.9) 100%),
+    linear-gradient(rgba(148, 170, 200, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 170, 200, 0.05) 1px, transparent 1px);
+  background-size: auto, 56px 56px, 56px 56px; }
+
+/* porte d'entrée : carte centrée, état du service juste en dessous, même largeur */
+.porte-centre { flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 40px 20px 90px; }
+.porte-carte { width: 430px; max-width: 100%; }
+.porte-etat { position: static; display: block; width: 430px; max-width: 100%; margin: 0; padding: 14px 20px; align-self: center; }
+.porte-etat-titre { margin-bottom: 8px; }
+.porte-etat-api { margin-bottom: 10px; }
+.porte-flux { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
+.porte-flux li { padding: 0 0 0 14px; }
+.porte-flux li:not(:last-child)::after { display: none; }
+.porte-carte, .porte-etat { width: 520px; max-width: 100%; }
+.porte-carte { padding: 38px 44px 30px; }
+.porte-etat { padding: 16px 44px; }
+@media (max-width: 600px) { .porte-carte { padding: 30px 24px 24px; } .porte-etat { padding: 14px 24px; } }
+
+/* v17 : connexion plus large ; accueil sans état du système ; espace de lecture sans en-tête */
+.porte-carte { width: 580px; }
+.accueil-tete-seule { max-width: 1180px; }
+.accueil-tete-seule .accueil-chapeau { max-width: 64ch; }
+body[data-page="espace"] .espace { min-height: 100vh; }
+body[data-page="espace"] .barre-laterale { top: 0; height: 100vh; }
+.retour-accueil { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--trait-fort); color: var(--encre); text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: border-color var(--transition), background var(--transition); }
+.retour-accueil:hover { border-color: var(--bleu); background: var(--ciel); }
+.retour-accueil:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
+.retour-accueil .fleche-retour { width: 16px; height: 16px; transform: rotate(180deg); }
+.diagnostic-image { top: 24px; }
+@media (max-width: 900px) { body[data-page="espace"] .barre-laterale { height: auto; } }

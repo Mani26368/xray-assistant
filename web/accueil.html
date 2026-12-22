@@ -12,7 +12,7 @@
 <main id="contenu" class="accueil-interne">
 
   <section class="accueil-tete">
-    <div class="conteneur accueil-tete-grille">
+    <div class="conteneur accueil-tete-seule">
       <div>
         <p class="mono accueil-date" id="date-du-jour">Service de radiologie</p>
         <h1 id="bonjour">Bonjour.</h1>
@@ -22,16 +22,6 @@
           <a class="bouton secondaire" href="/espace.html#historique">Historique</a>
         </div>
       </div>
-      <aside class="etat-service" aria-label="État du système">
-        <h2 class="mono">État du système</h2>
-        <dl>
-          <div><dt>API</dt><dd><i class="point" id="point-api"></i><span id="etat-api">Vérification…</span></dd></div>
-          <div><dt>Routeur</dt><dd id="etat-routeur">–</dd></div>
-          <div><dt>Seuil de refus</dt><dd id="etat-seuil">–</dd></div>
-          <div><dt>Modèles spécialisés</dt><dd id="etat-modeles">–</dd></div>
-        </dl>
-        <a class="lien-discret" href="/espace.html#surveillance">Voir la surveillance</a>
-      </aside>
     </div>
   </section>
 
@@ -55,7 +45,7 @@
       <div class="section-tete section-tete-ligne">
         <div>
           <span class="surtitre">Aujourd'hui</span>
-          <h2 id="titre-aujourdhui">L'activité du service.</h2>
+          <h2 id="titre-aujourdhui">Votre activité du jour.</h2>
         </div>
       </div>
       <div class="tuiles" id="tuiles-jour"></div>
@@ -86,52 +76,6 @@
         <article class="module" data-type="dents"><div class="module-image" data-cadre-radio><img data-radio="dents" alt="Radiographie dentaire panoramique, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Dents</h3><span class="mono" data-version>–</span></div><p class="module-classes" data-classes></p></article>
         <article class="module module-inconnu"><div class="module-image"><span class="inconnu-texte mono">TYPE INCONNU<br>sous le seuil du routeur</span></div><div class="module-pied"><h3>Autre radio</h3><span class="mono">refus</span></div><p class="module-classes">Crâne, bassin, abdomen… : l'assistant refuse plutôt que de deviner.</p></article>
       </div>
-    </div>
-  </section>
-
-  <section class="section" id="fonctionnement" aria-labelledby="titre-parcours">
-    <div class="conteneur">
-      <div class="section-tete">
-        <span class="surtitre">Fonctionnement</span>
-        <h2 id="titre-parcours">Comment l'IA répond.</h2>
-        <p>Cinq étapes, de l'image à la décision. Sous chaque étape, ce qui arrête l'assistant plutôt que de le laisser se tromper.</p>
-      </div>
-      <ol class="pipeline">
-        <li class="etape-p">
-          <span class="noeud mono" aria-hidden="true">1</span>
-          <h3>Import</h3>
-          <p>Le médecin dépose une radio. Elle reste dans son navigateur jusqu'à l'envoi.</p>
-          <span class="sortie mono">PNG ou JPG, 15 Mo au plus</span>
-          <div class="branche refus"><span class="etiquette refus">Refus</span><p><strong>Image uniforme.</strong> Une image noire, blanche ou d'un seul gris s'arrête ici.</p></div>
-        </li>
-        <li class="etape-p">
-          <span class="noeud mono" aria-hidden="true">2</span>
-          <h3>Routeur</h3>
-          <p>Il reconnaît le type de radio parmi les cinq et donne sa confiance.</p>
-          <span class="sortie mono">type et confiance</span>
-          <div class="branche refus"><span class="etiquette refus">Refus</span><p><strong>Type inconnu.</strong> Sous 60 % de confiance, aucune prédiction n'est donnée.</p></div>
-        </li>
-        <li class="etape-p">
-          <span class="noeud mono" aria-hidden="true">3</span>
-          <h3>Modèle spécialisé</h3>
-          <p>Le modèle du type reconnu fait sa prédiction, avec sa propre confiance.</p>
-          <span class="sortie mono">classe et confiance</span>
-          <div class="branche incertain"><span class="etiquette incertain">À vérifier</span><p><strong>Incertain.</strong> Sous le seuil du modèle, le résultat est affiché mais marqué.</p></div>
-        </li>
-        <li class="etape-p">
-          <span class="noeud mono" aria-hidden="true">4</span>
-          <h3>Grad-CAM</h3>
-          <p>Une carte de chaleur colore les zones de l'image qui ont le plus pesé.</p>
-          <span class="sortie mono">carte sur l'image</span>
-        </li>
-        <li class="etape-p">
-          <span class="noeud mono" aria-hidden="true">5</span>
-          <h3>Décision du médecin</h3>
-          <p>Il lit la prédiction, la confiance et la carte, puis décide.</p>
-          <span class="sortie mono">compte rendu</span>
-          <div class="branche retour"><span class="etiquette retour">Retour</span><p><strong>D'accord ou corriger.</strong> Son avis mesure la justesse réelle des modèles.</p></div>
-        </li>
-      </ol>
     </div>
   </section>
 

@@ -83,8 +83,6 @@ const NOM_ROLE = { medecin: "Médecin", administrateur: "Administrateur" };
 
 const PAGES = [
   ["/accueil.html", "Accueil", "accueil"],
-  ["/espace.html#analyser", "Espace de lecture", "espace"],
-  ["/accueil.html#fonctionnement", "Fonctionnement", "fonctionnement"],
   ["/a-propos.html", "À propos", "a-propos"],
 ];
 
@@ -124,8 +122,7 @@ function monterPied() {
     el("div", { class: "conteneur pied-haut" },
       el("div", { class: "pied-presentation" }, marque(),
         el("p", { text: "Outil interne du service de radiologie. Un routeur reconnaît le type de radiographie, un modèle spécialisé l'analyse et une carte Grad-CAM montre où il a regardé. Le médecin garde toujours la décision." })),
-      colonne("Espace de lecture", [["/espace.html#analyser", "Analyser une radio"], ["/espace.html#historique", "Historique"], ["/espace.html#surveillance", "Surveillance"], ["/espace.html#modeles", "Modèles"]]),
-      colonne("Le service", [["/accueil.html", "Accueil"], ["/accueil.html#fonctionnement", "Fonctionnement"], ["/accueil.html#pratiques", "Bonnes pratiques"]]),
+      colonne("Le service", [["/accueil.html", "Accueil"], ["/accueil.html#modeles", "Modèles en service"], ["/accueil.html#pratiques", "Bonnes pratiques"]]),
       colonne("Le projet", [["/a-propos.html#equipe", "L'équipe"], ["/a-propos.html#donnees", "Données et confidentialité"], ["/a-propos.html#credits", "Crédits des images"]])),
     el("div", { class: "conteneur pied-bas" },
       el("div", { class: "universite" },
@@ -139,15 +136,15 @@ function monterPied() {
 }
 
 /* En-tête et pied tout de suite ; sans session valide, retour à la connexion (la porte d'entrée). */
-async function monterPage({ pied = true } = {}) {
-  monterEntete();
+async function monterPage({ pied = true, entete = true } = {}) {
+  if (entete) monterEntete();
   if (pied) monterPied();
   const session = await lireSession();
   if (!session) {
     window.location.replace("/?expiree=1");
     return null;
   }
-  majActions(session);
+  if (entete) majActions(session);
   return session;
 }
 

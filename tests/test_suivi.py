@@ -151,3 +151,61 @@ def test_desactiver_ferme_les_sessions(client):
     connecter(client, "admin.test")
     client.post("/auth/comptes/dr.test/desactiver")
     assert medecin.get("/modules").status_code == 401
+
+
+# ---------- confidentialité : chacun ses analyses, pas de texte libre, documentation protégée ----------
+
+def ajouter_medecin(identifiant):
+    comptes = auth.lire_comptes()
+    comptes[identifiant] = {"nom": identifiant, "role": "medecin", "mot_de_passe": auth.hacher(MOT_DE_PASSE), "actif": True}
+    auth.ecrire_comptes(comptes)
+
+
+def test_journal_et_avis_limites_au_medecin(client):
+    ajouter_medecin("dr.autre")
+    connecter(client)
+    res = analyser(client)
+    assert client.post("/retours", json={"prediction_id": res["prediction_id"], "accord": True}).status_code == 200
+    client.post("/auth/deconnexion")
+
+    connecter(client, "dr.autre")
+    lignes = [json.loads(x) for x in client.get("/journal").text.splitlines()]
+    assert all(ligne["utilisateur"] == "dr.autre" for ligne in lignes)
+    assert client.get("/retours").json() == []
+    # pas d'avis sur l'analyse d'un autre médecin
+    assert client.post("/retours", json={"prediction_id": res["prediction_id"], "accord": True}).status_code == 403
+    client.post("/auth/deconnexion")
+
+    connecter(client, "admin.test")
+    lignes = [json.loads(x) for x in client.get("/journal").text.splitlines()]
+    assert any(ligne["prediction_id"] == res["prediction_id"] for ligne in lignes)
+    assert len(client.get("/retours").json()) == 1
+
+
+def test_pas_de_commentaire_libre(client):
+    connecter(client)
+    res = analyser(client)
+    r = client.post("/retours", json={"prediction_id": res["prediction_id"], "accord": True, "commentaire": "Patient X"})
+    assert r.status_code == 200 and "commentaire" not in r.json()
+    assert "Patient X" not in retours.RETOURS_PATH.read_text(encoding="utf-8")
+
+
+def test_documentation_et_journal_demandent_une_session(client):
+    for chemin in ["/docs", "/openapi.json", "/journal", "/redoc"]:
+        assert client.get(chemin).status_code in (401, 404), chemin
+    connecter(client)
+    assert client.get("/openapi.json").status_code == 200
+    assert client.get("/docs").status_code == 200
+
+
+def test_retour_impossible_meme_pour_l_ancienne_configuration(client, monkeypatch):
+    connecter(client, "admin.test")
+    entree = versions.noter(main.CONFIG_PATH.read_text(encoding="utf-8"), main.versions_en_service(), "rechargement")
+    modules_avant, chargement_normal = main.modules, main.load_state
+    def chargement_casse():
+        raise FileNotFoundError("model.pt introuvable")
+    monkeypatch.setattr(main, "load_state", chargement_casse)
+    r = client.post(f"/versions/{entree['id']}/restaurer")
+    assert r.status_code == 500 and "en mémoire" in r.json()["detail"]
+    assert main.modules is modules_avant  # les modèles en service ne sont pas remplacés
+    monkeypatch.setattr(main, "load_state", chargement_normal)

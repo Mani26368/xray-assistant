@@ -7,18 +7,22 @@ Démonstration technique, non clinique. Le médecin garde la décision.
 
 ## Lancer
 
-**1. Créer au moins un compte** (une seule fois). Le mot de passe est demandé au clavier, jamais
-écrit dans une commande ; 10 caractères au moins.
+**1. Créer le premier compte administrateur** (une seule fois). Sans compte, personne ne peut se
+connecter : ce premier compte se crée en ligne de commande, sur la machine qui fait tourner l'API.
+Le mot de passe est demandé au clavier, jamais écrit dans une commande ; 10 caractères au moins.
 
 ```bash
-# Avec Docker (l'API doit tourner) :
-docker compose exec api python -m app.auth ajouter dr.ahmed --nom "Dr Ahmed Ali" --role medecin
+# Avec Docker (lancer d'abord docker compose up -d, l'API doit tourner) :
+docker compose exec api python -m app.auth ajouter admin --nom "Administrateur du service" --role administrateur
 
 # Sans Docker, depuis la racine du dépôt :
-python -m app.auth ajouter dr.ahmed --nom "Dr Ahmed Ali" --role medecin
+python -m app.auth ajouter admin --nom "Administrateur du service" --role administrateur
 ```
 
+Ensuite, cet administrateur se connecte sur http://localhost:8080 et crée les comptes des médecins
+depuis l'onglet **Comptes** de l'espace de lecture (ou en ligne de commande, avec `--role medecin`).
 Les comptes sont écrits dans `comptes/comptes.json`, qui n'est jamais mis dans Git.
+Vérifier : `python -m app.auth liste` (ou `docker compose exec api python -m app.auth liste`).
 
 **2. Démarrer.** Avec Docker :
 
@@ -63,8 +67,8 @@ autres pages demandent une session valide (sinon retour à la connexion).
 | Page | Accès | Contenu |
 | --- | --- | --- |
 | `index.html` (adresse `/`) | Public | Connexion : formulaire sur une radiographie en fond, sans en-tête |
-| `accueil.html` | Connecté | Accueil du service : bonjour, état du système, l'examen en quatre temps, activité du jour, mes dernières analyses, modèles en service, fonctionnement, bonnes pratiques |
-| `espace.html` | Connecté | Espace de lecture : analyser une radio, diagnostic, analyse par lot (CSV), historique, surveillance, modèles, versions, comptes |
+| `accueil.html` | Connecté | Accueil du service : bonjour, l'examen en quatre temps, activité du jour, mes dernières analyses, modèles en service, bonnes pratiques. On entre dans l'espace de lecture par « Nouvelle analyse » ou « Historique » |
+| `espace.html` | Connecté | Espace de lecture, sans en-tête (bouton « Retour à l'accueil ») : analyser une radio, diagnostic, analyse par lot (CSV), historique, surveillance, modèles, versions, comptes |
 | `a-propos.html` | Connecté | Le projet, l'équipe, les outils, les données et la confidentialité, les crédits des images |
 | `connexion.html` | Public | Ancienne adresse : renvoie vers `/` |
 | `404.html` | Public | Adresse inconnue |
@@ -143,9 +147,17 @@ l'interface.
 
 Routes ajoutées à l'API : `POST /auth/connexion`, `POST /auth/deconnexion`, `GET /auth/moi`,
 `GET /auth/verifier`. Sans session valide, `/predict` et `/modules` répondent 401 et `/reload` 401 ou 403.
-Le journal (`logs/predictions.jsonl`) n'est servi qu'à une session valide : nginx le vérifie auprès de
-l'API (`auth_request` vers `/auth/verifier`). Chaque ligne du journal contient maintenant
-l'identifiant du médecin (`utilisateur`).
+
+Qui voit quoi :
+
+- **Journal** (`GET /journal`, une ligne JSON par analyse) : un médecin ne reçoit que **ses** analyses,
+  un administrateur reçoit tout. Le fichier `logs/predictions.jsonl` n'est plus servi en direct par le site.
+- **Avis** (`GET /retours`) : un médecin ne voit que ses avis, et ne peut donner un avis que sur ses
+  propres analyses (sinon 403). Un administrateur voit tout.
+- **Documentation de l'API** (`/docs`, `/openapi.json`) : seulement avec une session. Se connecter
+  d'abord sur http://localhost:8080 : le cookie vaut aussi pour http://localhost:8000/docs.
+- **Pas de texte libre dans les avis** : un commentaire pourrait contenir le nom d'un patient. L'avis se
+  limite à « d'accord » ou à la bonne réponse ; un champ `commentaire` envoyé est ignoré.
 
 Gérer les comptes :
 
@@ -169,16 +181,17 @@ Limites de cette connexion :
 - Les sessions sont en mémoire : redémarrer l'API déconnecte tout le monde.
 - En local, le site est en HTTP. Derrière HTTPS, mettre `COOKIE_SECURE=1` pour l'API.
 - `AUTH_REQUISE=0` coupe la connexion. Cette variable ne sert qu'aux tests (`tests/conftest.py`) :
-  ne jamais la mettre en démonstration.
+  ne jamais la mettre en démonstration. Si elle est mise, l'API l'écrit en avertissement au démarrage.
+- Le blocage après 5 échecs est compté par identifiant, pas par adresse : suffisant pour la démonstration.
+- `POST /retours` relit tout le journal pour retrouver la prédiction : à revoir si le journal devient très gros.
 
 ## Comment c'est branché
 
 ```
 Navigateur ──> nginx (port 8080)
                  ├── /*.html, /assets/   pages, styles, scripts, polices (Inter et Manrope, licence OFL)
-                 ├── /api/...            transmis à l'API : http://api:8000/..., cookies compris
-                 └── /journal/predictions.jsonl
-                                         logs/ monté en lecture seule, après vérification de la session
+                 └── /api/...            transmis à l'API : http://api:8000/..., cookies compris
+                                         (le journal aussi : /api/journal, filtré par médecin)
 ```
 
 - Le site et l'API sont vus à la même adresse : pas de réglage CORS.

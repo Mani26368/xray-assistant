@@ -6,24 +6,19 @@ const pct = (x) => (x == null ? "–" : `${Math.round(x * 100)} %`);
 const libelle = (l) => (Array.isArray(l) ? (l.length ? l.join(", ") : "aucune anomalie") : (l ?? "–"));
 
 async function lireLignesJournal() {
-  const r = await fetch("/journal/predictions.jsonl", { credentials: "same-origin", cache: "no-store" });
+  const r = await fetch(`${API}/journal`, { credentials: "same-origin", cache: "no-store" });
   if (!r.ok) return [];
   return (await r.text()).split("\n").filter(Boolean).flatMap((ligne) => {
     try { return [JSON.parse(ligne)]; } catch { return []; }
   });
 }
 
-async function etatSysteme() {
+async function chargerModeles() {
   try {
     const sante = await fetch(`${API}/health`, { cache: "no-store" });
     const r = await fetch(`${API}/modules`, { credentials: "same-origin", cache: "no-store" });
     if (!sante.ok || !r.ok) throw new Error();
     const m = await r.json();
-    $("point-api").className = "point ok";
-    $("etat-api").textContent = "En service";
-    $("etat-routeur").textContent = m.router?.version ?? "version inconnue";
-    $("etat-seuil").textContent = pct(m.router?.threshold);
-    $("etat-modeles").textContent = `${Object.keys(m.modules ?? {}).length} en service`;
     for (const carte of document.querySelectorAll("#cartes-modeles [data-type]")) {
       const c = m.modules?.[carte.dataset.type];
       if (!c) continue;
@@ -31,8 +26,7 @@ async function etatSysteme() {
       carte.querySelector("[data-classes]").textContent = (c.labels ?? []).join(" · ");
     }
   } catch {
-    $("point-api").className = "point ko";
-    $("etat-api").textContent = "Injoignable";
+    /* API injoignable : les cartes gardent leur texte par défaut */
   }
 }
 
@@ -42,8 +36,9 @@ function activiteDuJour(journal, session) {
   const jour = journal.filter((l) => new Date(l.time) >= debut);
   const miennes = jour.filter((l) => l.utilisateur === session.identifiant);
   const reponses = jour.filter((l) => l.status === "ok");
+  const admin = session.role === "administrateur";
   const tuiles = [
-    ["Analyses du service", jour.length],
+    ...(admin ? [["Analyses du service", jour.length]] : []),
     ["Mes analyses", miennes.length],
     ["À vérifier (sous le seuil)", reponses.filter((l) => l.uncertain).length],
     ["Refus", jour.length - reponses.length],
@@ -68,7 +63,7 @@ async function demarrer() {
   $("bonjour").textContent = `Bonjour, ${session.nom}.`;
   $("date-du-jour").textContent = `Service de radiologie · ${new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   appliquerRadios();
-  etatSysteme();
+  chargerModeles();
   activiteDuJour(await lireLignesJournal(), session);
   if (window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView();
 }

@@ -19,9 +19,6 @@ async function initialiser() {
     const c = credits.colonne;
     if (c) $("credit-fond").textContent = `Image de fond : ${c.titre}, ${c.auteur}, ${c.licence}`;
   });
-  fetch(`${API}/health`, { cache: "no-store" })
-    .then((r) => { if (!r.ok) throw new Error(); $("point-api-porte").className = "point ok"; $("etat-api-porte").textContent = "API en service"; })
-    .catch(() => { $("point-api-porte").className = "point ko"; $("etat-api-porte").textContent = "API injoignable"; });
   const session = await lireSession();
   if (session) {
     window.location.replace("/accueil.html");
