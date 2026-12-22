@@ -99,7 +99,8 @@ Le routeur est un autre type de fichier (`router.pt`, `router_v2.pt`) :
 
 ## La version affichée
 
-La version que l'API affiche (`GET /modules`, `model_version` dans `/predict`, journal) est calculée au
+La version que l'API affiche (`GET /modules`, qui demande une connexion : voir
+[Retour en arrière](retour-en-arriere.md#la-procédure) ; `model_version` dans `/predict`, journal) est calculée au
 chargement du fichier :
 
 | Fichier | Version | Exemple |

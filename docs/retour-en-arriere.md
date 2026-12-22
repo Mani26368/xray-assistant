@@ -17,9 +17,25 @@ avant de la remplacer.
 
 ## La procédure
 
+**Se connecter d'abord, avec un compte administrateur.** `/reload` est réservé aux administrateurs, et
+`/modules` demande une session : sans connexion, ils répondent 401, et 403 pour un médecin. Le premier
+compte se crée comme dans [Application web](application.md#lancer) ; la connexion est décrite dans
+[Application web, partie « La connexion »](application.md#la-connexion). En ligne de commande, la session
+est gardée dans un fichier de cookie (le mot de passe est celui du compte, à ne jamais écrire dans un
+fichier du dépôt) :
+
+```bash
+curl -c session.txt -X POST http://localhost:8000/auth/connexion \
+     -H "Content-Type: application/json" -d '{"identifiant": "admin", "mot_de_passe": "..."}'
+```
+
+Les commandes ci-dessous utilisent ce cookie (`-b session.txt`). Supprimer ce fichier à la fin : `rm session.txt`.
+Une session dure 8 heures, et redémarrer l'API déconnecte tout le monde.
+
 1. **Changer le chemin** (`path:`) du modèle concerné dans `modules.torch.yaml`.
-2. **Recharger** : `curl -X POST http://localhost:8000/reload` doit répondre `"status": "reloaded"`.
-3. **Vérifier** : `curl http://localhost:8000/modules` doit afficher la version attendue (voir
+2. **Recharger** : `curl -b session.txt -X POST http://localhost:8000/reload` doit répondre
+   `"status": "reloaded"`.
+3. **Vérifier** : `curl -b session.txt http://localhost:8000/modules` doit afficher la version attendue (voir
    [Format des modèles](format-modeles.md#la-version-affichée)). Chaque ligne du journal
    (`logs/predictions.jsonl`) note ensuite `router_version` et `model_version` : on sait quelle version a
    répondu.

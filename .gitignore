@@ -37,3 +37,6 @@ comptes/
 
 # Vraies radiographies du site (scripts/images_site.py) : jamais dans Git
 web/assets/radios/
+
+# Cookie de session gardé par curl dans les guides (docs/retour-en-arriere.md) : jamais dans Git
+session.txt
