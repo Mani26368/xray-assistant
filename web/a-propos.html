@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>À propos | Assistant IA multi-radiographies</title>
+  <meta name="description" content="Le projet, l'équipe, la façon dont l'assistant est construit, les données et ses limites.">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/site.css">
+</head>
+<body data-page="a-propos">
+<main id="contenu">
+
+  <header class="titre-page">
+    <div class="conteneur">
+      <span class="surtitre">À propos</span>
+      <h1>Du modèle dans un notebook au service qu'on déploie.</h1>
+      <p>Un projet de groupe du cours « Déploiement de modèles IA », en Master 2 Intelligence artificielle et
+        modélisation des données à l'Université de Djibouti : préparer, entraîner, servir, surveiller, mettre à jour
+        et revenir en arrière.</p>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="conteneur">
+
+      <div class="bloc">
+        <h2>Le projet</h2>
+        <div class="texte-long">
+          <p>Une radiographie arrive sans étiquette. Un premier modèle, le routeur, reconnaît de quel type elle est :
+            thorax, os, genou, colonne ou dents. Il l'envoie ensuite au modèle entraîné pour ce type, qui rend sa
+            prédiction avec une confiance et une carte de chaleur Grad-CAM.</p>
+          <p>Le projet couvre toute la chaîne : préparation des données sans fuite entre entraînement et test,
+            entraînement et évaluation, API, application web, conteneurs Docker, suivi des versions des modèles et
+            retour à une version précédente.</p>
+          <p>Le système refuse de répondre quand il n'est pas sûr. En médecine, une réponse fausse donnée avec
+            assurance est pire qu'une absence de réponse.</p>
+        </div>
+      </div>
+
+      <div class="bloc" id="equipe">
+        <h2>L'équipe</h2>
+        <div class="equipe">
+          <article class="carte membre"><span class="initiales" aria-hidden="true">FS</span><div>
+            <h3>Fatouma Soubere Mahamoud</h3><p class="role">Données, routeur et application web</p>
+            <p>Inventaire et découpage des données sans fuite, pipeline DVC, routeur avec la classe « autre », seuils des dents, mesure du contraste, application web.</p></div></article>
+          <article class="carte membre"><span class="initiales" aria-hidden="true">KA</span><div>
+            <h3>Kadiga Ali Ahmed</h3><p class="role">Entraînement et évaluation</p>
+            <p>Entraînement des cinq modèles spécialisés, évaluation sur le test, cartes de chaleur Grad-CAM.</p></div></article>
+          <article class="carte membre"><span class="initiales" aria-hidden="true">MM</span><div>
+            <h3>Mako Mohamed Aden</h3><p class="role">API et déploiement</p>
+            <p>API FastAPI, filtre des images uniformes, conteneurs Docker, configuration des modèles, vérifications automatiques.</p></div></article>
+          <article class="carte membre"><span class="initiales" aria-hidden="true">MA</span><div>
+            <h3>Madina Ali Banoita</h3><p class="role">Suivi des modèles</p>
+            <p>Suivi des expériences avec MLflow, versions des modèles et démonstration du retour en arrière.</p></div></article>
+        </div>
+      </div>
+
+      <div class="bloc">
+        <h2>Comment c'est construit</h2>
+        <div class="outils">
+          <div class="carte outil"><small>Modèles</small><strong>PyTorch, ResNet18</strong><span>Un routeur et cinq modèles spécialisés</span></div>
+          <div class="carte outil"><small>Données</small><strong>DVC</strong><span>Inventaire, découpage par patient, plis de validation croisée</span></div>
+          <div class="carte outil"><small>Suivi</small><strong>MLflow</strong><span>Expériences, versions, retour en arrière</span></div>
+          <div class="carte outil"><small>API</small><strong>FastAPI</strong><span>Analyse, journal, connexion</span></div>
+          <div class="carte outil"><small>Application</small><strong>HTML, CSS, JavaScript</strong><span>Servis par nginx, sans framework</span></div>
+          <div class="carte outil"><small>Déploiement</small><strong>Docker Compose</strong><span>API, application et interface de développement</span></div>
+          <div class="carte outil"><small>Qualité</small><strong>pytest, GitHub Actions</strong><span>Tests à chaque modification, aucune radio dans Git</span></div>
+        </div>
+      </div>
+
+      <div class="bloc" id="donnees">
+        <h2>Données et confidentialité</h2>
+        <ul class="liste-points texte-long">
+          <li>Les modèles sont entraînés sur cinq jeux de radiographies publics. Leurs sources, licences et citations
+            sont dans la documentation du dépôt (<code>docs/donnees.md</code>).</li>
+          <li>Aucune radiographie n'est mise dans le code source : une vérification automatique bloque toute image.
+            Les radiographies montrées sur le site viennent des jeux de test du projet, avec leur licence (voir les crédits).</li>
+          <li>Le site ne garde pas les radios analysées. Le journal note la date, une empreinte de l'image (jamais
+            le nom du fichier, qui peut contenir le nom d'un patient), le type, la prédiction, les confiances, le temps
+            de réponse et l'identifiant du médecin.</li>
+          <li>Les mots de passe ne sont jamais enregistrés : seul leur hachage (scrypt, avec un sel propre à chaque
+            compte) est gardé. La session tient dans un cookie illisible par les scripts de la page.</li>
+        </ul>
+      </div>
+
+      <div class="bloc" id="credits">
+        <h2>Crédits des images</h2>
+        <div class="texte-long">
+          <p>Les radiographies du site viennent des jeux de test du projet (CC BY 4.0 pour os, genou, colonne et dents ;
+            conditions de la NLM pour le thorax), ou de Wikimedia Commons sous licence libre. Elles ne sont pas dans le dépôt :
+            <code>scripts/images_site.py</code> les prépare et note leur licence.</p>
+          <ul class="credits-images" id="credits-images"></ul>
+        </div>
+      </div>
+
+      <div class="bloc" id="limites">
+        <h2>Limites</h2>
+        <div class="texte-long">
+          <ul class="liste-points">
+            <li>Chaque type de radio vient d'une seule source. Le routeur pourrait reconnaître la source plutôt que la
+              partie du corps : son score parfait sur le test est à prendre avec prudence.</li>
+            <li>Pour les dents, les caries ne sont presque pas reconnues : le jeu contient trop peu d'exemples.</li>
+            <li>Aucun modèle n'a été évalué sur des radios de patients de Djibouti ni validé en conditions cliniques.</li>
+          </ul>
+          <p class="discret">La liste complète est dans <code>docs/limites.md</code>, avec les chiffres.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+<script src="/assets/js/commun.js"></script>
+<script src="/assets/js/site.js"></script>
+</body>
+</html>

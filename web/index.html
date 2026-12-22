@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion | Assistant radiographies, service de radiologie</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/site.css">
+</head>
+<body data-page="connexion" class="porte">
+<div class="porte-fond" data-cadre-radio aria-hidden="true">
+  <img data-radio="colonne" alt="">
+</div>
+
+<main id="contenu" class="porte-centre">
+  <section class="porte-carte" aria-labelledby="titre-connexion">
+    <div class="porte-marque">
+      <span id="logo-porte"></span>
+      <div><strong>Assistant radiographies</strong><span>Service de radiologie, usage interne</span></div>
+    </div>
+
+    <h1 id="titre-connexion">Connexion</h1>
+    <p class="porte-intro">Réservé au personnel du service de radiologie. Les comptes sont créés par l'administrateur du service.</p>
+
+    <div class="message info" id="message-info" role="status" hidden></div>
+    <div class="message erreur" id="message-erreur" role="alert" hidden></div>
+
+    <form id="formulaire-connexion" novalidate>
+      <div class="champ">
+        <label for="identifiant">Identifiant</label>
+        <div class="champ-icone"><svg class="icone-champ" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
+          <input id="identifiant" name="identifiant" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </div>
+      </div>
+      <div class="champ">
+        <label for="mot-de-passe">Mot de passe</label>
+        <div class="champ-mdp champ-icone"><svg class="icone-champ" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+          <input id="mot-de-passe" name="mot_de_passe" type="password" autocomplete="current-password" required>
+          <button type="button" id="afficher-mdp" aria-controls="mot-de-passe" aria-pressed="false">Afficher</button>
+        </div>
+      </div>
+      <button class="bouton large" type="submit" id="bouton-connexion">Se connecter</button>
+    </form>
+
+    <details class="politique-session">
+      <summary>Politique de session</summary>
+      <ul>
+        <li>Chaque analyse est enregistrée à votre nom, sans l'image.</li>
+        <li>La session se ferme après 8 heures.</li>
+        <li>Après 5 essais manqués, l'identifiant est bloqué 15 minutes.</li>
+        <li>Pas de compte ou mot de passe oublié : s'adresser à l'administrateur du service.</li>
+      </ul>
+    </details>
+  </section>
+
+  <aside class="porte-etat" aria-label="État du service">
+    <p class="mono porte-etat-titre">État du service</p>
+    <p class="porte-etat-api"><i class="point" id="point-api-porte"></i><span id="etat-api-porte">Vérification de l'API…</span></p>
+    <ol class="porte-flux mono" aria-label="Chaîne d'analyse">
+      <li>image</li><li>routeur</li><li>modèle spécialisé</li><li>Grad-CAM</li><li>médecin</li>
+    </ol>
+    <p class="porte-types mono">thorax · os · genou · colonne · dents</p>
+  </aside>
+</main>
+
+<p class="porte-pied mono"><span>Démonstration technique, non clinique. Le médecin décide. · Université de Djibouti, M2 IAMD</span><span id="credit-fond"></span></p>
+
+<script src="/assets/js/commun.js"></script>
+<script src="/assets/js/connexion.js"></script>
+</body>
+</html>

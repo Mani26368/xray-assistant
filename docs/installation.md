@@ -78,6 +78,10 @@ Puis ouvrir :
 | `GET /modules` | Liste les modèles, leurs étiquettes, seuils et versions |
 | `POST /predict` | Reçoit une image, renvoie le type de radio, le résultat, la confiance et la carte de chaleur |
 | `POST /reload` | Relit `modules.yaml` sans redémarrer (utile pour changer de version de modèle) |
+| `POST /auth/connexion`, `POST /auth/deconnexion`, `GET /auth/moi` | Connexion du personnel médical (voir [Application web](application.md)) |
+
+Sauf `/health`, les routes demandent une connexion ; `/reload` est réservé aux administrateurs.
+Créer un compte d'abord : `python -m app.auth ajouter dr.ahmed --nom "Dr Ahmed Ali"`.
 
 **La carte de chaleur** (Grad-CAM) montre où le modèle a regardé. Elle ne prouve pas la cause du
 diagnostic. Démonstration technique, non clinique.

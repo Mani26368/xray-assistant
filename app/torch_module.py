@@ -53,7 +53,10 @@ class TorchModule(Module):
         # On retire les bandes noires ajoutées autour de la radio, pour que la carte se superpose juste.
         gauche, haut, droite, bas = zone_utile(vers_gris_8_bits(image).size, self.taille)
         carte = normaliser(carte[haut:bas, gauche:droite])
-        return reponse, float(confiance), carte, {"heatmap_label": self.labels[classe]}
+        # Probabilité de chaque classe (pour les dents : de chaque problème, indépendamment des autres).
+        probabilites = {c: round(float(p), 4) for c, p in zip(self.labels, probas)}
+        return reponse, float(confiance), carte, {"heatmap_label": self.labels[classe],
+                                                  "probabilities": probabilites, "multi_label": self.plusieurs}
 
     def predict(self, image):
         return self.analyse(image)[:3]

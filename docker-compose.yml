@@ -7,6 +7,7 @@ services:
       - ./logs:/srv/logs       # le journal des prédictions reste sur ta machine
       - ./models:/srv/models   # les vrais modèles, quand ils seront prêts
       - ./modules.yaml:/srv/modules.yaml
+      - ./comptes:/srv/comptes  # comptes du personnel médical (mots de passe hachés), hors de Git
 
   ui:
     build: ./ui
@@ -14,5 +15,14 @@ services:
       - "8501:8501"
     environment:
       - API_URL=http://api:8000
+    depends_on:
+      - api
+
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./logs:/srv/logs:ro    # lecture seule : l'application lit le journal, elle ne l'écrit jamais
     depends_on:
       - api
