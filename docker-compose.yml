@@ -22,7 +22,5 @@ services:
     build: ./web
     ports:
       - "8080:80"
-    volumes:
-      - ./logs:/srv/logs:ro    # lecture seule : l'application lit le journal, elle ne l'écrit jamais
     depends_on:
       - api

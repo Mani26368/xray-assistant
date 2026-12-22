@@ -6,8 +6,6 @@
 Puis ouvrir http://localhost:8080. Il fait la même chose que nginx dans Docker :
 - il sert les pages de web/ (404.html pour une adresse inconnue) ;
 - il transmet /api/... à l'API, avec les cookies de session dans les deux sens ;
-- il donne /journal/predictions.jsonl (logs/predictions.jsonl) seulement à une session valide,
-  vérifiée par l'API (GET /auth/verifier) ;
 - il envoie les mêmes en-têtes de sécurité que nginx.
 Il n'utilise que la bibliothèque standard de Python.
 """
@@ -29,7 +27,6 @@ EN_TETES_SECURITE = {
 
 class Gestionnaire(http.server.SimpleHTTPRequestHandler):
     api = "http://localhost:8000"
-    journal = Path("logs/predictions.jsonl")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(DOSSIER_WEB), **kwargs)
@@ -46,8 +43,6 @@ class Gestionnaire(http.server.SimpleHTTPRequestHandler):
         chemin = self.path.split("?")[0]
         if chemin.startswith("/api/"):
             return self.transmettre()
-        if chemin == "/journal/predictions.jsonl":
-            return self.envoyer_journal()
         if chemin.endswith(".py") or "__pycache__" in chemin:
             return self.page_introuvable()
         cible = Path(self.translate_path(chemin))
@@ -97,26 +92,14 @@ class Gestionnaire(http.server.SimpleHTTPRequestHandler):
         cookies = [("Set-Cookie", v) for v in en_tetes.get_all("Set-Cookie") or []]
         self.repondre(statut, contenu, en_tetes.get("Content-Type") or "application/json", cookies)
 
-    def envoyer_journal(self):
-        try:
-            statut, _, _ = self.requete_api("/auth/verifier")
-        except urllib.error.URLError:
-            return self.repondre(502, b"API injoignable.", "text/plain; charset=utf-8")
-        if statut != 204:
-            return self.repondre(401, b"Connexion requise.", "text/plain; charset=utf-8")
-        if not self.journal.is_file():
-            return self.repondre(404, b"Aucune prediction pour l'instant.", "text/plain; charset=utf-8")
-        self.repondre(200, self.journal.read_bytes(), "text/plain; charset=utf-8")
-
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--api", default="http://localhost:8000", help="adresse de l'API FastAPI")
-    parser.add_argument("--journal", default="logs/predictions.jsonl")
+    parser.add_argument("--journal", help="ignoré : le journal passe maintenant par l'API (GET /api/journal)")
     args = parser.parse_args(argv)
     Gestionnaire.api = args.api.rstrip("/")
-    Gestionnaire.journal = Path(args.journal)
     serveur = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Gestionnaire)
     print(f"Application web : http://localhost:{args.port}  (API : {Gestionnaire.api})")
     try:
