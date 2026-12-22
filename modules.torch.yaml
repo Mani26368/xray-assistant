@@ -1,5 +1,6 @@
 # Les VRAIS modèles. Utilisé par docker-compose.torch.yml (variable MODULES_CONFIG).
-# Il faut models/router.pt et les 5 fichiers models/<type>/model.pt (hors de Git).
+# Il faut models/router_v2.pt et les 5 fichiers models/<type>/model.pt (hors de Git).
+# Dents : models/dents/model.pt doit être la copie de xray-projet/seuils_cv/dents/model.pt (v2, seuils en validation croisée).
 # Les classes, les seuils des dents et les versions sont lus dans les fichiers .pt.
 #
 # Changer de version : modifier `path` (par exemple models_v2/dents/model.pt pour les dents),
@@ -7,7 +8,7 @@
 
 router:
   backend: torch
-  path: models/router.pt
+  path: models/router_v2.pt   # v2 : classe « autre » ; v1 en secours : models/router.pt
   threshold: 0.60        # sous ce seuil -> "type inconnu", le système refuse de répondre
 
 modules:
@@ -29,5 +30,5 @@ modules:
     threshold: 0.60
   dents:
     backend: torch
-    path: models/dents/model.pt      # version 1 (par défaut) ; version 2 candidate : models_v2/...
+    path: models/dents/model.pt      # v2, seuils en validation croisée (copie de seuils_cv/dents/model.pt)
     threshold: 0.60
