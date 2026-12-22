@@ -270,12 +270,29 @@ Chaque requête est notée dans `logs/predictions.jsonl`, une ligne par requête
 
 | Champ | Contenu |
 | --- | --- |
+| `prediction_id` | Identifiant de l'analyse (12 caractères), aussi renvoyé par `/predict` ; il sert à l'avis du médecin |
 | `time` | Date et heure (UTC) |
 | `image_hash` | Empreinte courte (12 caractères) du contenu de l'image |
 | `router_version` | Version du routeur, lue dans son fichier (par exemple `routeur-bf90afe0`) |
+| `utilisateur` | Identifiant du médecin connecté qui a demandé l'analyse (voir [Application web](application.md)) |
 | `status` | `ok`, `unknown_type` (refus du routeur) ou `uniform_image` (refus du filtre) |
 | `router_confidence`, `radio_type`, `label`, `confidence`, `uncertain`, `model_version`, `latency_ms` | Résultat, quand il y en a un |
 
 **Le nom du fichier envoyé n'est plus noté** : il peut contenir le nom d'un patient. L'empreinte permet
 seulement de reconnaître une même image envoyée deux fois, sans la retrouver. Les anciennes lignes du
 journal, écrites avant ce changement, peuvent encore contenir `filename`.
+
+## Probabilités, avis des médecins, versions
+
+- `/predict` renvoie aussi `probabilities` (la probabilité de chaque réponse du modèle ; pour les dents,
+  de chaque problème, indépendamment) et `multi_label` (vrai pour les dents).
+- `POST /retours` : avis du médecin connecté sur une prédiction, `{"prediction_id", "accord", "correction", "commentaire"}`.
+  Si `accord` est faux, `correction` doit être une des réponses du modèle (ou `saine` pour les dents).
+  Écrit dans `logs/retours.jsonl` (variable `RETOURS_LOG`). `GET /retours` donne le dernier avis de chaque prédiction.
+- `GET /versions` : les versions en service et l'historique des configurations (démarrage, rechargement, retour arrière),
+  noté dans `logs/versions.jsonl` (variable `VERSIONS_LOG`) avec le texte exact de `modules.yaml`.
+- `POST /versions/{id}/restaurer` (administrateurs) : réécrit ce `modules.yaml` et recharge. Si le chargement échoue
+  (un fichier de modèle a disparu), la configuration actuelle est remise et l'API répond 409.
+- `GET /auth/comptes`, `POST /auth/comptes`, `POST /auth/comptes/{id}/desactiver`, `/activer`, `/mot-de-passe`
+  (administrateurs) : gestion des comptes depuis l'interface. Un administrateur ne peut pas se désactiver lui-même.
+

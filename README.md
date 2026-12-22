@@ -40,7 +40,8 @@ cd xray-assistant
 docker compose up --build
 ```
 
-Puis ouvrir http://localhost:8501 (interface) ou http://localhost:8000/docs (API).
+Puis ouvrir http://localhost:8080 (application web interne : connexion, analyse, diagnostic et rapport PDF),
+http://localhost:8501 (interface Streamlit) ou http://localhost:8000/docs (API).
 Installation sans Docker et tests : voir [Installation](docs/installation.md).
 
 ## Documentation
@@ -48,6 +49,7 @@ Installation sans Docker et tests : voir [Installation](docs/installation.md).
 | Page | Ce qu'on y trouve |
 | --- | --- |
 | [Installation](docs/installation.md) | Installer, tester et lancer l'application ; les routes de l'API |
+| [Application web](docs/application.md) | Connexion, accueil du service, espace de lecture, diagnostic et rapport PDF, données gardées ou non |
 | [Les données](docs/donnees.md) | Les cinq jeux, leurs étiquettes, les corrections et les citations |
 | [Reproduire les données](docs/reproduire-donnees.md) | Télécharger et ranger chaque jeu, pas à pas |
 | [Le pipeline](docs/pipeline.md) | DVC : inventaire, découpage sans fuite, jeu du routeur |
