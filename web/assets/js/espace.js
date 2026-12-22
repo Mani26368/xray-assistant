@@ -2,7 +2,7 @@
    Toutes les requêtes passent par appel() : une session expirée renvoie vers la page de connexion. */
 "use strict";
 
-const JOURNAL = "/journal/predictions.jsonl";
+const JOURNAL = `${API}/journal`;  // un médecin ne reçoit que ses analyses ; un administrateur, tout
 const TYPES = ["thorax", "os", "genou", "colonne", "dents"];
 const NOM_TYPE = { thorax: "Thorax", os: "Os", genou: "Genou", colonne: "Colonne", dents: "Dents" };
 const LIBELLE_DECISION = { ok: "Réponse donnée", unknown_type: "Type inconnu (refus)", uniform_image: "Image uniforme (refus)" };
@@ -1208,7 +1208,7 @@ document.addEventListener("keydown", (e) => {
 /* ---------- démarrage : la page ne s'affiche qu'avec une session valide ---------- */
 
 async function demarrer() {
-  const session = await monterPage({ pied: false });
+  const session = await monterPage({ pied: false, entete: false });
   if (!session) return;
   utilisateur = session;
   $("utilisateur-nom").textContent = session.nom;
@@ -1222,6 +1222,9 @@ async function demarrer() {
   $("icone-depot-lot").replaceWith(icone("depot"));
   $("icone-attention").replaceWith(icone("attention"));
   $("icone-cadenas-dg").replaceWith(icone("cadenas"));
+  const fleche = icone("fleche");
+  fleche.classList.add("fleche-retour");
+  $("retour-accueil").prepend(fleche);
   $("contenu").hidden = false;
   await verifierSysteme();
   const demande = onglets.find((o) => `#${o.id.replace("onglet-", "")}` === window.location.hash);

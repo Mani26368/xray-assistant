@@ -68,7 +68,7 @@ Puis ouvrir :
 | Adresse | Ce qu'on y trouve |
 | --- | --- |
 | http://localhost:8501 | L'interface : on charge une radio et on clique sur « Analyser » |
-| http://localhost:8000/docs | La documentation de l'API, pour la tester directement |
+| http://localhost:8000/docs | La documentation de l'API, pour la tester directement (se connecter d'abord sur http://localhost:8080) |
 
 ## Ce que fait l'API
 

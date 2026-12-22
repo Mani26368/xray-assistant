@@ -73,10 +73,9 @@ def application(tmp_path):
     serve = charger_serve()
     api = ThreadingHTTPServer(("127.0.0.1", 0), FausseApi)
     serve.Gestionnaire.api = demarrer(api)
-    serve.Gestionnaire.journal = tmp_path / "predictions.jsonl"
     web = ThreadingHTTPServer(("127.0.0.1", 0), serve.Gestionnaire)
     adresse = demarrer(web)
-    yield adresse, serve.Gestionnaire.journal
+    yield adresse, tmp_path
     web.shutdown()
     api.shutdown()
 
@@ -128,19 +127,17 @@ def test_image_envoyee_avec_la_session(application):
     assert statut == 200 and reponse["recu"] == len(corps) and bord in reponse["type"]
 
 
-def test_journal_reserve_aux_sessions(application):
-    adresse, journal = application
-    journal.write_text('{"status": "ok"}\n', encoding="utf-8")
-    assert lire(f"{adresse}/journal/predictions.jsonl")[0] == 401
-    assert lire(f"{adresse}/journal/predictions.jsonl", cookie="session_xray=mauvais")[0] == 401
-    statut, contenu, _ = lire(f"{adresse}/journal/predictions.jsonl", cookie="session_xray=bon")
-    assert (statut, contenu) == (200, b'{"status": "ok"}\n')
+def test_journal_jamais_servi_en_direct(application):
+    """Le fichier du journal n'est plus servi par le site : il passe par l'API (GET /api/journal), filtrée par médecin."""
+    adresse, _ = application
+    for cookie in (None, "session_xray=bon"):
+        statut, contenu, _ = lire(f"{adresse}/journal/predictions.jsonl", cookie=cookie)
+        assert statut == 404 and b"Cette page n'existe pas" in contenu
 
 
 def test_api_absente(tmp_path):
     serve = charger_serve()
     serve.Gestionnaire.api = "http://127.0.0.1:9"   # port fermé
-    serve.Gestionnaire.journal = tmp_path / "absent.jsonl"
     web = ThreadingHTTPServer(("127.0.0.1", 0), serve.Gestionnaire)
     adresse = demarrer(web)
     statut, contenu, _ = lire(adresse + "/api/health")
@@ -161,10 +158,9 @@ def test_pages_sans_script_ni_style_en_ligne():
 def test_configuration_nginx_et_docker():
     nginx = (WEB / "nginx.conf").read_text(encoding="utf-8")
     assert "proxy_pass http://api:8000/;" in nginx
-    assert "auth_request /_verifier_session;" in nginx
-    assert "proxy_pass http://api:8000/auth/verifier;" in nginx
-    assert "alias /srv/logs/predictions.jsonl;" in nginx
+    assert "/srv/logs" not in nginx  # le journal n'est pas servi en direct
     assert "client_max_body_size 16m;" in nginx
     assert "Content-Security-Policy" in nginx
     compose = (RACINE / "docker-compose.yml").read_text(encoding="utf-8")
-    assert "./web" in compose and "./logs:/srv/logs:ro" in compose and "./comptes:/srv/comptes" in compose
+    assert "./web" in compose and "./comptes:/srv/comptes" in compose
+    assert "./logs:/srv/logs:ro" not in compose  # le site n'a plus accès au journal

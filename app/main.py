@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import logging
 import os
 import secrets
 import time
@@ -12,13 +13,17 @@ from pathlib import Path
 import numpy as np
 import yaml
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import PlainTextResponse
 from PIL import Image, UnidentifiedImageError
 
 from . import versions as historique
+from . import auth
 from .auth import exiger_administrateur, exiger_connexion, routeur_auth
 from .heatmap import overlay_png_b64
 from .predictors import build_module, build_router
 from .retours import creer_routeur as routeur_retours
+from .retours import lignes_visibles, lire_jsonl
 
 CONFIG_PATH = Path(os.environ.get("MODULES_CONFIG", "modules.yaml"))
 LOG_PATH = Path(os.environ.get("PREDICTION_LOG", "logs/predictions.jsonl"))
@@ -32,11 +37,17 @@ SEUIL_UNIFORME = 2.0
 @asynccontextmanager
 async def demarrage(_app):
     """La configuration en service au démarrage entre dans l'historique des versions."""
+    if not auth.AUTH_REQUISE:
+        logging.getLogger("uvicorn.error").warning(
+            "AUTH_REQUISE=0 : la connexion est COUPÉE, toutes les routes sont ouvertes. "
+            "Réservé aux tests automatiques, jamais en démonstration.")
     historique.noter(CONFIG_PATH.read_text(encoding="utf-8"), versions_en_service(), "demarrage")
     yield
 
 
-app = FastAPI(title="Assistant IA multi-radiographies", version="0.1.0", lifespan=demarrage)
+# /docs et /openapi.json ne sont pas publics : ils demandent une session (voir plus bas).
+app = FastAPI(title="Assistant IA multi-radiographies", version="0.1.0", lifespan=demarrage,
+              docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(routeur_auth)  # /auth/connexion, /auth/deconnexion, /auth/moi, /auth/verifier
 
 
@@ -62,6 +73,24 @@ def etiquettes_du_type(type_radio: str) -> list[str]:
 
 # Avis des médecins (/retours) : ils ont besoin du journal et des réponses possibles de chaque type.
 app.include_router(routeur_retours(lambda: LOG_PATH, etiquettes_du_type))
+
+
+@app.get("/openapi.json", include_in_schema=False, dependencies=[Depends(exiger_connexion)])
+def schema_openapi():
+    return app.openapi()
+
+
+@app.get("/docs", include_in_schema=False, dependencies=[Depends(exiger_connexion)])
+def documentation():
+    return get_swagger_ui_html(openapi_url="/openapi.json", title=f"{app.title} - documentation")
+
+
+@app.get("/journal", response_class=PlainTextResponse)
+def journal(utilisateur: dict | None = Depends(exiger_connexion)):
+    """Le journal des prédictions (une ligne JSON par analyse). Un médecin ne reçoit que ses analyses ;
+    un administrateur reçoit tout le journal."""
+    lignes = lignes_visibles(lire_jsonl(LOG_PATH), utilisateur)
+    return "".join(json.dumps(ligne, ensure_ascii=False) + "\n" for ligne in lignes)
 
 
 def log_prediction(record: dict) -> None:
@@ -146,7 +175,13 @@ def restaurer_version(identifiant: str, utilisateur: dict | None = Depends(exige
         cfg, router, modules = load_state()
     except Exception as erreur:  # modèle absent, configuration illisible...
         CONFIG_PATH.write_text(avant, encoding="utf-8")
-        cfg, router, modules = load_state()
+        try:
+            cfg, router, modules = load_state()
+        except Exception as erreur_retour:
+            # Même l'ancienne configuration ne se charge plus (un fichier a disparu entre-temps) : les modèles
+            # déjà en mémoire restent en service, sans être remplacés. Il faut réparer puis appeler /reload.
+            raise HTTPException(500, "Retour impossible et la configuration actuelle ne se recharge plus : les modèles "
+                                     f"en mémoire restent en service ; réparer puis recharger ({erreur_retour}).") from erreur
         raise HTTPException(409, f"Retour impossible, la configuration actuelle est gardée : {erreur}")
     historique.noter(entree["config"], versions_en_service(), "retour",
                      utilisateur["identifiant"] if utilisateur else None)

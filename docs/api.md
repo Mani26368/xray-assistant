@@ -19,7 +19,7 @@ ou `modules.torch.yaml` (vrais modèles) : voir [Installation](installation.md).
 **D'où viennent les exemples.** Les réponses ci-dessous sont de **vraies réponses** du code de l'API, obtenues
 avec des **modèles factices** (poids tirés au hasard) et une image générée par le code. Les valeurs
 (confiances, réponses) ne veulent donc rien dire sur le plan médical : seule la **forme** compte.
-La documentation interactive de FastAPI est sur `http://localhost:8000/docs`.
+La documentation interactive de FastAPI est sur `http://localhost:8000/docs` (avec une session : se connecter d'abord sur http://localhost:8080).
 
 ## `GET /health`
 
@@ -286,9 +286,13 @@ journal, écrites avant ce changement, peuvent encore contenir `filename`.
 
 - `/predict` renvoie aussi `probabilities` (la probabilité de chaque réponse du modèle ; pour les dents,
   de chaque problème, indépendamment) et `multi_label` (vrai pour les dents).
-- `POST /retours` : avis du médecin connecté sur une prédiction, `{"prediction_id", "accord", "correction", "commentaire"}`.
+- `POST /retours` : avis du médecin connecté sur **une de ses** prédictions, `{"prediction_id", "accord", "correction"}`.
   Si `accord` est faux, `correction` doit être une des réponses du modèle (ou `saine` pour les dents).
-  Écrit dans `logs/retours.jsonl` (variable `RETOURS_LOG`). `GET /retours` donne le dernier avis de chaque prédiction.
+  Pas de texte libre (il pourrait contenir le nom d'un patient). Écrit dans `logs/retours.jsonl` (variable `RETOURS_LOG`).
+  `GET /retours` donne le dernier avis de chaque prédiction : les siens pour un médecin, tous pour un administrateur.
+- `GET /journal` : le journal des prédictions en texte (une ligne JSON par analyse) ; les siennes pour un médecin,
+  tout pour un administrateur.
+- `/docs` et `/openapi.json` demandent une session.
 - `GET /versions` : les versions en service et l'historique des configurations (démarrage, rechargement, retour arrière),
   noté dans `logs/versions.jsonl` (variable `VERSIONS_LOG`) avec le texte exact de `modules.yaml`.
 - `POST /versions/{id}/restaurer` (administrateurs) : réécrit ce `modules.yaml` et recharge. Si le chargement échoue
