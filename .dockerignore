@@ -1,0 +1,27 @@
+# Ce qui ne doit jamais entrer dans le contexte de construction Docker.
+# Le Dockerfile n'a besoin que de app/, requirements*.txt et modules*.yaml.
+
+# Historique Git
+.git
+
+# Modèles, données et journaux : montés en volume au lancement, jamais copiés dans l'image
+models/
+models_v2/
+data/
+data_v2/
+logs/
+comptes/
+
+# Résultats et travaux : inutiles à l'API
+reports*/
+notebooks/
+
+# Fichiers produits par Python et les outils
+__pycache__
+*.pyc
+.venv
+.pytest_cache
+.ruff_cache
+
+# Secrets
+.env
