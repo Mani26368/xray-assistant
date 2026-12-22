@@ -3,17 +3,22 @@ import hashlib
 import io
 import json
 import os
+import secrets
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 import yaml
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 
+from . import versions as historique
+from .auth import exiger_administrateur, exiger_connexion, routeur_auth
 from .heatmap import overlay_png_b64
 from .predictors import build_module, build_router
+from .retours import creer_routeur as routeur_retours
 
 CONFIG_PATH = Path(os.environ.get("MODULES_CONFIG", "modules.yaml"))
 LOG_PATH = Path(os.environ.get("PREDICTION_LOG", "logs/predictions.jsonl"))
@@ -24,7 +29,15 @@ MAX_BYTES = 15 * 1024 * 1024
 # Mesuré sur nos 13 792 images : minimum 7,5 ; une image unie vaut 0 ; mesure limitée à nos jeux de données.
 SEUIL_UNIFORME = 2.0
 
-app = FastAPI(title="Assistant IA multi-radiographies", version="0.1.0")
+@asynccontextmanager
+async def demarrage(_app):
+    """La configuration en service au démarrage entre dans l'historique des versions."""
+    historique.noter(CONFIG_PATH.read_text(encoding="utf-8"), versions_en_service(), "demarrage")
+    yield
+
+
+app = FastAPI(title="Assistant IA multi-radiographies", version="0.1.0", lifespan=demarrage)
+app.include_router(routeur_auth)  # /auth/connexion, /auth/deconnexion, /auth/moi, /auth/verifier
 
 
 def load_state():
@@ -36,6 +49,19 @@ def load_state():
 
 
 cfg, router, modules = load_state()
+
+
+def versions_en_service() -> dict:
+    return {"router": router_version(),
+            "modules": {n: getattr(modules[n], "version", c.get("version")) for n, c in cfg["modules"].items()}}
+
+
+def etiquettes_du_type(type_radio: str) -> list[str]:
+    return list(getattr(modules[type_radio], "labels", cfg["modules"][type_radio].get("labels")) or [])
+
+
+# Avis des médecins (/retours) : ils ont besoin du journal et des réponses possibles de chaque type.
+app.include_router(routeur_retours(lambda: LOG_PATH, etiquettes_du_type))
 
 
 def log_prediction(record: dict) -> None:
@@ -75,7 +101,7 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/modules")
+@app.get("/modules", dependencies=[Depends(exiger_connexion)])
 def list_modules():
     return {
         # Un vrai modèle donne lui-même ses classes et sa version (lues dans son fichier .pt).
@@ -90,15 +116,45 @@ def list_modules():
 
 
 @app.post("/reload")
-def reload_config():
+def reload_config(utilisateur: dict | None = Depends(exiger_administrateur)):
     """Recharge modules.yaml (utile après un changement de version ou un retour en arrière)."""
     global cfg, router, modules
     cfg, router, modules = load_state()
+    historique.noter(CONFIG_PATH.read_text(encoding="utf-8"), versions_en_service(), "rechargement",
+                     utilisateur["identifiant"] if utilisateur else None)
     return {"status": "reloaded", "modules": list(modules.keys())}
 
 
+@app.get("/versions", dependencies=[Depends(exiger_connexion)])
+def lister_versions():
+    """Les configurations qui ont été en service, la plus récente d'abord (sans le texte complet)."""
+    entrees = [{k: v for k, v in e.items() if k != "config"} for e in reversed(historique.lire())]
+    return {"en_service": versions_en_service(), "historique": entrees}
+
+
+@app.post("/versions/{identifiant}/restaurer")
+def restaurer_version(identifiant: str, utilisateur: dict | None = Depends(exiger_administrateur)):
+    """Retour arrière : remet le modules.yaml de ce moment-là, puis recharge. Si le chargement
+    échoue (un fichier de modèle a disparu), l'ancienne configuration est remise telle quelle."""
+    global cfg, router, modules
+    entree = historique.trouver(identifiant)
+    if entree is None:
+        raise HTTPException(404, "Version inconnue.")
+    avant = CONFIG_PATH.read_text(encoding="utf-8")
+    CONFIG_PATH.write_text(entree["config"], encoding="utf-8")
+    try:
+        cfg, router, modules = load_state()
+    except Exception as erreur:  # modèle absent, configuration illisible...
+        CONFIG_PATH.write_text(avant, encoding="utf-8")
+        cfg, router, modules = load_state()
+        raise HTTPException(409, f"Retour impossible, la configuration actuelle est gardée : {erreur}")
+    historique.noter(entree["config"], versions_en_service(), "retour",
+                     utilisateur["identifiant"] if utilisateur else None)
+    return {"status": "restored", "versions": versions_en_service()}
+
+
 @app.post("/predict")
-async def predict(file: UploadFile = File(...)):
+async def predict(file: UploadFile = File(...), utilisateur: dict | None = Depends(exiger_connexion)):
     data = await file.read()
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Image trop lourde (max 15 Mo).")
@@ -109,11 +165,13 @@ async def predict(file: UploadFile = File(...)):
         raise HTTPException(400, "Fichier illisible : envoyer une image (png, jpg).")
 
     record = {
+        "prediction_id": secrets.token_hex(6),  # pour que le médecin puisse donner son avis (/retours)
         "time": datetime.now(timezone.utc).isoformat(),
         # Jamais le nom du fichier : il peut contenir le nom d'un patient. Une empreinte du contenu
         # suffit pour reconnaître une image envoyée deux fois.
         "image_hash": hashlib.sha256(data).hexdigest()[:12],
         "router_version": router_version(),
+        "utilisateur": utilisateur["identifiant"] if utilisateur else None,  # qui a demandé l'analyse
     }
     if est_uniforme(image):
         log_prediction({**record, "status": "uniform_image"})
@@ -151,6 +209,7 @@ async def predict(file: UploadFile = File(...)):
         record.update(status="ok", radio_type=radio_type, label=label, confidence=round(conf, 4),
                       uncertain=result["uncertain"], model_version=version)
 
+    result["prediction_id"] = record["prediction_id"]
     result["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
     record["latency_ms"] = result["latency_ms"]
     log_prediction(record)

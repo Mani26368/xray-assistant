@@ -31,3 +31,9 @@ reports_v2/**/*.png
 mlflow.db
 mlruns/
 mlartifacts/
+
+# Comptes du personnel médical (hachages des mots de passe) : jamais dans Git
+comptes/
+
+# Vraies radiographies du site (scripts/images_site.py) : jamais dans Git
+web/assets/radios/

@@ -63,6 +63,15 @@ class MockModule(Module):
         heat = np.exp(-(((yy - cy) ** 2 + (xx - cx) ** 2) / (2 * 10.0**2)))
         return label, confidence, heat
 
+    def analyse(self, image):
+        """Comme un vrai modèle : la probabilité de chaque classe, la plus haute étant la réponse."""
+        label, confidence, heat = self.predict(image)
+        autres = [c for c in self.labels if c != label]
+        parts = np.random.default_rng(_seed(image) + 2).dirichlet(np.ones(len(autres))) if autres else []
+        probabilites = {label: round(confidence, 4)}
+        probabilites.update({c: round(float(p) * (1 - confidence), 4) for c, p in zip(autres, parts)})
+        return label, confidence, heat, {"probabilities": probabilites, "multi_label": False}
+
 
 def build_router(cfg: dict, types: list[str]) -> Router:
     backend = cfg.get("backend", "mock")
