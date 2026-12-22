@@ -183,9 +183,15 @@ def evaluer(type_radio, splits="data/splits.csv", racine=".", modele=None, rappo
         f"- **F1 moyen (macro) : {score(f1_macro(lignes_table))}**"
         + (f" (sans {', '.join(exclues)}, absent du test)" if exclues else ""),
     ]
+    # Seuils choisis autrement que sur la validation (par exemple training/seuils_cv.py).
+    origine_seuils = contenu.get("seuils_origine")
     if v2:
-        texte += [f"- Version 2 : images de {taille[0]} x {taille[1]} pixels.",
-                  "- Attention : ce test avait déjà été vu une fois pour la version 1."]
+        texte.append(f"- Version 2 : images de {taille[0]} x {taille[1]} pixels.")
+        if origine_seuils:
+            texte.append("- Attention : ce test avait déjà été vu deux fois, pour la version 1 puis pour la "
+                         "version 2 avec les seuils de la validation.")
+        else:
+            texte.append("- Attention : ce test avait déjà été vu une fois pour la version 1.")
     if not multi:
         texte.append(f"- Exactitude : {(probas.argmax(axis=1) == vrais).mean():.3f}")
     texte += ["", "| Classe | Exemples dans le test | Précision | Rappel | F1 |" + (" Seuil |" if multi else ""),
@@ -194,9 +200,16 @@ def evaluer(type_radio, splits="data/splits.csv", racine=".", modele=None, rappo
         ligne = (f"| {m['classe']} | {m['exemples']} | {score(m['precision'])} | "
                  f"{score(m['rappel'])} | {score(m['f1'])} |")
         texte.append(ligne + (f" {m['seuil']:.2f} |" if multi else ""))
-    texte += ["", "Précision « non calculable » : le modèle n'a jamais donné cette réponse."]
+    texte.append("")
+    if any(m["precision"] is None for m in lignes_table):
+        texte.append("Précision « non calculable » : le modèle n'a jamais donné cette réponse.")
     if multi:
-        texte.append("Les seuils ont été choisis sur la validation, pas sur le test.")
+        texte.append("Une radio peut avoir plusieurs problèmes : la somme des exemples par classe peut "
+                     "dépasser le nombre de radios. Une radio sans problème est « saine ».")
+        if origine_seuils:
+            texte.append(f"Origine des seuils : {origine_seuils}. Le test n'a pas servi à les choisir.")
+        else:
+            texte.append("Les seuils ont été choisis sur la validation, pas sur le test.")
     alertes = [a for m in lignes_table if (a := avertissement(m["classe"], m["exemples"]))]
     if alertes:
         texte += ["", "## Trop peu d'exemples", "", *alertes]
