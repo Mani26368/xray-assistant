@@ -17,7 +17,7 @@ une par partie du projet. Chaque partie a un tableau « prévu / fait / reste »
 | 1. Données et routeur | à compléter |
 | 2. Modèles par type | à compléter |
 | 3. API, Docker et interface | rempli (état du dépôt au 22 décembre 2026) |
-| 4. Versions, tests et rapport | à compléter |
+| 4. Versions, tests et rapport | rempli (état du dépôt au 22 décembre 2026) |
 
 ## 1. Données et routeur
 
@@ -79,8 +79,22 @@ contrat de l'API, pas la qualité médicale des modèles.
 
 ## 4. Versions, tests et rapport
 
+Tout ce qui suit a été relevé dans le dépôt (`mlops/`, `tests/`, `.github/workflows/`, `reports/`) et dans
+l'historique MLflow enregistré le 22 décembre 2026. « Prévu » reprend le plan de départ.
+
 | Élément | Prévu | Fait | Reste |
 | --- | --- | --- | --- |
-| à compléter | à compléter | à compléter | à compléter |
+| **Historique des modèles (MLflow)** | « MLflow pour les modèles. On sait quel modèle vient de quelles données. » | `mlops/enregistrer_mlflow.py` enregistre les 9 versions de `mlops/versions.yaml` (6 modèles) : réglages (type, taille d'image, époques, meilleure époque, seuils), scores recopiés de `reports/` et `metrics/` sans recalcul, empreinte du découpage (`5947341ff4dc`), empreinte de `dvc.lock`, commit, fichier `model.pt`, rapport, note sur les limites et version affichée par l'API. Le script refuse un fichier du Drive dont l'empreinte n'est pas celle du rapport : les 9 fichiers ont été vérifiés ([Versions](versions.md)) | La base MLflow (`mlflow.db`) est locale, sur un seul poste : elle n'est pas partagée. Les versions sont enregistrées après coup, à partir des rapports : les courbes d'entraînement époque par époque ne sont pas dans MLflow |
+| **Versions v1 et v2** | « Versions v1 et v2 des modèles, comparaison sur les mêmes images » | Dents : v1, v2, et v2 avec seuils en validation croisée, mesurées sur les mêmes 34 radios de test et comparées dans MLflow. Routeur : v1 et v2 (classe « autre »). Alias `prod` (en service) et `secours` (pour revenir en arrière) | Thorax, os, genou et colonne n'ont qu'une version. L'API ne lit pas MLflow mais `modules.torch.yaml` : l'alias `prod` et ce fichier doivent être tenus d'accord à la main (un test vérifie le routeur et la liste des modèles servis, pas chaque chemin) |
+| **Choix de la version en service** | « Retour à la v1 si la v2 est moins bonne » | Le choix se fait sur la validation, ou sur les prédictions hors pli pour les dents, jamais sur le test. Dents : la v2 avec seuils en validation croisée est retenue (0,560 sur le test, 0,466 hors pli, contre 0,385 et 0,378 pour la baseline) ; la v1 reste en secours | Le test des dents a servi trois fois et ne contient qu'une dent fracturée : les écarts entre versions ne prouvent rien seuls |
+| **Retour en arrière** | Montrer le passage d'une version à l'autre | Fait dans l'API (partie 3 et [Retour en arrière](retour-en-arriere.md)), mesuré dans Docker pour le routeur | La démonstration à deux, avec les vrais modèles, le jour de la présentation |
+| **Tests de cette partie** | Tests du système entier ; tests du script qui enregistre les versions (ticket #34) | `tests/test_enregistrer_mlflow.py` : les 6 modèles ont une v1, une seule version en service par modèle, chiffres identiques aux rapports, versions identiques à celles de l'API (`routeur-0dde6280`, `thorax-epoque6-cd1e770f`…), dossier du Drive obligatoire, enregistrement complet dans un MLflow temporaire, sans doublon quand on relance | L'enregistrement complet est sauté dans la CI (MLflow n'y est pas installé) : il ne tourne que sur un poste où MLflow est installé |
+| **Ce que la vérification automatique contrôle** | « Analyse du code, tests, aucune radio dans Git » | À chaque pull request : ruff sur `app`, `ui`, `tests`, `training` et `mlops` ; tous les tests sans PyTorch ; aucune radio, archive ni fichier de modèle dans Git ; licence présente ; tests du modèle avec PyTorch CPU ; construction de l'image et `/health` (détail : partie 3) | Ce qui n'est pas vérifié automatiquement : les vrais modèles (vérifiés à la main), la qualité médicale sur de vraies radios, un vrai navigateur, l'enregistrement MLflow complet |
+| **Surveillance** | « Journal des prédictions, des confiances et des temps de réponse » | Journal `logs/predictions.jsonl` et page Surveillance technique de l'application web : part de refus et de réponses incertaines, confiance du routeur, temps de réponse, avis des médecins, alertes 7 jours contre 30 jours ([Application web](application.md)) | Les seuils d'alerte n'ont pas été réglés sur un usage réel : ce sont des signaux à vérifier |
 
-**Limites.** À compléter.
+**Limites.** Cette partie est une démonstration technique, non clinique : le médecin garde la décision. MLflow
+garde ici un historique fidèle des versions et de leurs scores, mais il n'est pas branché sur l'API, et sa base
+n'existe que sur le poste qui l'a remplie. Les scores sont ceux de petits jeux de test, venus chacun d'une seule
+source : ils servent à comparer des versions entre elles, pas à promettre un résultat sur les radios d'un autre
+hôpital. Les tests vérifient que les chiffres sont recopiés sans erreur et que les versions correspondent à
+celles de l'API ; ils ne mesurent pas la qualité des modèles.
