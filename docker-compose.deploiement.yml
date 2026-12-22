@@ -1,0 +1,45 @@
+# Déploiement sur un serveur : utilise les images PUBLIÉES sur ghcr.io (image:), sans construire (pas de build:).
+#   docker compose -f docker-compose.deploiement.yml up -d
+# Version des images : VERSION=v1.0.0 docker compose -f docker-compose.deploiement.yml up -d   (par défaut : latest)
+# Les images ne contiennent ni modèle ni radio : le dossier models/ se copie à part sur le serveur.
+# Pas de HTTPS fourni : mettre un proxy HTTPS devant le port du site (docs/deploiement.md).
+# Variables : VERSION, WEB_PORT (défaut 8080), COOKIE_SECURE (défaut 1 : à 0 seulement pour un essai en HTTP),
+# MODULES_CONFIG (défaut modules.torch.yaml : les vrais modèles).
+services:
+  api:
+    image: ghcr.io/mani26368/xray-assistant-api:${VERSION:-latest}
+    restart: unless-stopped
+    # Pas de port publié : seul le site parle à l'API (réseau interne de Docker).
+    environment:
+      - MODULES_CONFIG=${MODULES_CONFIG:-modules.torch.yaml}
+      - AUTH_REQUISE=1
+      - COOKIE_SECURE=${COOKIE_SECURE:-1}
+    volumes:
+      - ./logs:/srv/logs        # le journal des prédictions reste sur le serveur
+      - ./models:/srv/models    # les vrais modèles, copiés à part (hors des images et de Git)
+      - ./comptes:/srv/comptes  # comptes du personnel médical (mots de passe hachés)
+      - ./modules.torch.yaml:/srv/modules.torch.yaml  # pour changer de version de modèle sans reconstruire
+    # L'image est « slim », sans curl : on interroge /health avec Python.
+    # start_period : le chargement des vrais modèles prend du temps ; pendant ce délai, un échec ne compte pas.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  web:
+    image: ghcr.io/mani26368/xray-assistant-web:${VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    # nginx:alpine contient wget (busybox), pas curl.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
