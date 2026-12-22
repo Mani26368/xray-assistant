@@ -130,7 +130,7 @@ def test_image_envoyee_avec_la_session(application):
 
 def test_journal_reserve_aux_sessions(application):
     adresse, journal = application
-    journal.write_text('{"status": "ok"}\n', encoding="utf-8")
+    journal.write_bytes(b'{"status": "ok"}\n')  # en binaire : write_text écrirait \r\n sous Windows
     assert lire(f"{adresse}/journal/predictions.jsonl")[0] == 401
     assert lire(f"{adresse}/journal/predictions.jsonl", cookie="session_xray=mauvais")[0] == 401
     statut, contenu, _ = lire(f"{adresse}/journal/predictions.jsonl", cookie="session_xray=bon")
