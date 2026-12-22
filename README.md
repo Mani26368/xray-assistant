@@ -67,6 +67,7 @@ Installation sans Docker et tests : voir [Installation](docs/installation.md).
 | [Installation](docs/installation.md) | Installer, tester et lancer l'application ; les routes de l'API |
 | [Application web](docs/application.md) | Connexion, accueil du service, espace de lecture, diagnostic et rapport PDF, données gardées ou non |
 | [Guide de démonstration](docs/demonstration.md) | Préparer, lancer, dérouler et nettoyer une démonstration avec les vrais modèles |
+| [État du projet](docs/etat-du-projet.md) | Ce qui était prévu, ce qui est fait, ce qui reste, partie par partie |
 | [Les données](docs/donnees.md) | Les cinq jeux, leurs étiquettes, les corrections et les citations |
 | [Reproduire les données](docs/reproduire-donnees.md) | Télécharger et ranger chaque jeu, pas à pas |
 | [Le pipeline](docs/pipeline.md) | DVC : inventaire, découpage sans fuite, jeu du routeur |
