@@ -72,3 +72,23 @@ def test_radio_sans_pli(projet):
     (projet / "plis.csv").write_text("jeu,chemin,groupe,pli\n", encoding="utf-8")
     with pytest.raises(seuils_cv.ErreurSeuils):
         lancer(projet)
+
+
+def test_rapport_indique_l_origine_des_seuils(tmp_path):
+    from tests.test_dents_v2 import entrainer as entrainer_v2
+    from tests.test_dents_v2 import fausses_dents
+    from training import evaluate
+    from training.prepare_data import preparer
+
+    splits = fausses_dents(tmp_path)
+    preparer(splits, tmp_path / "data_v2", tmp_path, dents_v2=True)
+    entrainer_v2(tmp_path / "data_v2", tmp_path / "models_v2")
+    modele = torch.load(tmp_path / "models_v2/dents/model.pt", weights_only=True)
+    sauver({**modele, "seuils_origine": "validation croisée, 5 plis de data/plis.csv"}, tmp_path / "cv.pt")
+
+    evaluate.evaluer("dents", splits, tmp_path, tmp_path / "cv.pt", tmp_path / "rapports", appareil="cpu")
+    resume = (tmp_path / "rapports/dents/resume.md").read_text(encoding="utf-8")
+    assert "Origine des seuils : validation croisée" in resume
+    assert "choisis sur la validation" not in resume
+    assert "déjà été vu deux fois" in resume
+    assert "plusieurs problèmes" in resume

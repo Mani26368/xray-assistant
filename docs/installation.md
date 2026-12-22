@@ -93,13 +93,18 @@ temps de réponse).
 Les modèles ne sont pas dans Git. Les récupérer sur le Drive de l'équipe et les copier ainsi :
 
 ```
-models/router.pt
+models/router_v2.pt            Drive : xray-projet/models/router_v2.pt
 models/thorax/model.pt
 models/os/model.pt
 models/genou/model.pt
 models/colonne/model.pt
-models/dents/model.pt
+models/dents/model.pt          Drive : xray-projet/seuils_cv/dents/model.pt
 ```
+
+Ce sont les versions retenues (voir [Le routeur](routeur.md) et `reports/README.md`). Les versions précédentes
+restent sur le Drive pour revenir en arrière : `models/router.pt` (routeur v1), `models_v2/dents/model.pt`
+(dents v2, seuils de la validation) et `models/dents/model.pt` (dents v1). Attention : pour les dents, le
+fichier à copier dans `models/dents/` vient du dossier `seuils_cv/dents/` du Drive, pas de `models/dents/`.
 
 `modules.yaml` garde les faux modèles (développement et CI). `modules.torch.yaml` utilise les six vrais
 modèles. Si un fichier manque, l'API ne démarre pas et le message dit lequel.
@@ -121,12 +126,11 @@ MODULES_CONFIG=modules.torch.yaml uvicorn app.main:app
 
 Sous PowerShell : `$env:MODULES_CONFIG="modules.torch.yaml"; uvicorn app.main:app`.
 
-**Changer de version** (par exemple la version 2 des dents) : copier le fichier dans
-`models_v2/dents/model.pt`, mettre ce chemin pour `dents` dans `modules.torch.yaml`, puis appeler
-`POST /reload`. Pour revenir en arrière, remettre `models/dents/model.pt` et rappeler `POST /reload`.
+**Changer de version** : copier le fichier voulu, mettre son chemin dans `modules.torch.yaml`, puis
+appeler `POST /reload`. Pour revenir en arrière, remettre l'ancien chemin et rappeler `POST /reload`.
 
-Les modèles répondent à toute image, même si ce n'est pas une radio : le refus « type inconnu » du
-routeur ne suffit pas à l'empêcher.
+Le routeur v2 refuse les images médicales qui ne sont pas une de nos radios, le bruit et les captures
+d'écran testées. Les images unies et certaines photos peuvent encore passer (voir [Limites](limites.md)).
 
 **Vérifier le code comme la CI :**
 
