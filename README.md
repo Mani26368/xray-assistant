@@ -37,11 +37,27 @@ modèle sans toucher aux autres.
 ```bash
 git clone https://github.com/Mani26368/xray-assistant.git
 cd xray-assistant
+```
+
+**Mode factice** (faux modèles, pour essayer l'application sans rien télécharger) :
+
+```bash
 docker compose up --build
 ```
 
+**Mode vrais modèles** :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.torch.yml up --build
+```
+
+Les vrais modèles sont sur le Drive de l'équipe : il faut les copier dans le dossier `models/` avant de
+lancer cette commande (liste des fichiers dans [Installation](docs/installation.md#utiliser-les-vrais-modèles)).
+Les fichiers `.pt` ne sont jamais dans Git.
+
 Puis ouvrir http://localhost:8080 (application web interne : connexion, analyse, diagnostic et rapport PDF),
 http://localhost:8501 (interface Streamlit) ou http://localhost:8000/docs (API).
+Il faut un compte pour se connecter : pour créer le premier, voir [Application web](docs/application.md#lancer).
 Installation sans Docker et tests : voir [Installation](docs/installation.md).
 
 ## Documentation
