@@ -21,10 +21,11 @@
       <button role="tab" id="onglet-analyser" aria-controls="vue-analyser" aria-selected="true" data-icone="analyser">Analyser une radio</button>
       <button role="tab" id="onglet-lot" aria-controls="vue-lot" aria-selected="false" tabindex="-1" data-icone="lot">Analyse par lot</button>
       <button role="tab" id="onglet-historique" aria-controls="vue-historique" aria-selected="false" tabindex="-1" data-icone="historique">Historique</button>
-      <button role="tab" id="onglet-surveillance" aria-controls="vue-surveillance" aria-selected="false" tabindex="-1" data-icone="surveillance">Surveillance</button>
-      <button role="tab" id="onglet-modeles" aria-controls="vue-modeles" aria-selected="false" tabindex="-1" data-icone="modeles">Modèles</button>
-      <button role="tab" id="onglet-versions" aria-controls="vue-versions" aria-selected="false" tabindex="-1" data-icone="versions">Versions</button>
-      <button role="tab" id="onglet-comptes" aria-controls="vue-comptes" aria-selected="false" tabindex="-1" data-icone="comptes" hidden>Comptes</button>
+      <button role="tab" id="onglet-qualite" aria-controls="vue-qualite" aria-selected="false" tabindex="-1" data-icone="ok">Suivi de qualité</button>
+      <span class="menu-groupe" role="presentation" data-admin hidden>Administration</span>
+      <button role="tab" id="onglet-surveillance" aria-controls="vue-surveillance" aria-selected="false" tabindex="-1" data-icone="surveillance" data-admin hidden>Surveillance technique</button>
+      <button role="tab" id="onglet-modeles" aria-controls="vue-modeles" aria-selected="false" tabindex="-1" data-icone="versions" data-admin hidden>Modèles et versions</button>
+      <button role="tab" id="onglet-comptes" aria-controls="vue-comptes" aria-selected="false" tabindex="-1" data-icone="comptes" data-admin hidden>Comptes</button>
     </div>
     <div class="reglages-espace">
       <button class="bouton-outil" type="button" id="bouton-theme" aria-pressed="false">Mode sombre</button>
@@ -44,10 +45,17 @@
       <div class="vue-tete">
         <div>
           <h1>Analyser une radiographie</h1>
-          <p>Thorax, os, genou, colonne ou dents. L'IA analyse la radio dès qu'elle est déposée. L'image reste dans votre navigateur.</p>
+          <p>Thorax, os, genou, colonne ou dents. L'image reste dans votre navigateur ; elle n'est pas conservée après l'analyse.</p>
         </div>
         <button class="bouton secondaire petit" type="button" id="bouton-autre-radio" hidden>Nouvelle radio</button>
       </div>
+      <ol class="etapes-parcours" id="etapes-parcours" aria-label="Étapes de l'examen">
+        <li data-etape="1"><span>1</span>Déposer l'image</li>
+        <li data-etape="2"><span>2</span>Analyser</li>
+        <li data-etape="3"><span>3</span>Lire l'image</li>
+        <li data-etape="4"><span>4</span>Diagnostic</li>
+        <li data-etape="5"><span>5</span>Rapport</li>
+      </ol>
       <div id="zone-depot">
         <label class="depot depot-grand" id="depot-une" for="fichier-une">
           <span id="icone-depot"></span>
@@ -55,6 +63,22 @@
           <span class="discret">ou cliquer pour la choisir. PNG ou JPG, 15 Mo au plus.</span>
           <input type="file" id="fichier-une" accept="image/png,image/jpeg">
         </label>
+      </div>
+      <div class="panneau apercu-avant-analyse" id="zone-apercu" hidden>
+        <figure class="apercu-radio"><img id="apercu-image" alt="Aperçu de la radiographie choisie"></figure>
+        <div class="infos-apercu">
+          <h2>Radiographie prête</h2>
+          <dl class="lignes-cr">
+            <div><dt>Fichier</dt><dd id="apercu-nom"></dd></div>
+            <div><dt>Taille</dt><dd id="apercu-taille"></dd></div>
+            <div><dt>Dimensions</dt><dd id="apercu-dimensions"></dd></div>
+          </dl>
+          <p class="discret">Vérifiez que c'est la bonne image, puis lancez l'analyse.</p>
+          <div class="actions-ligne">
+            <button class="bouton" type="button" id="bouton-analyser">Analyser la radiographie</button>
+            <button class="bouton secondaire" type="button" id="bouton-changer-image">Changer d'image</button>
+          </div>
+        </div>
       </div>
       <div id="resultat" aria-live="polite"></div>
     </section>
@@ -104,10 +128,36 @@
 
           <div class="message erreur" id="dg-erreur" role="alert" hidden></div>
           <div class="actions-ligne actions-diagnostic">
-            <button class="bouton" type="submit" id="bouton-rapport">Télécharger le rapport (PDF)</button>
-            <button class="bouton secondaire" type="button" id="bouton-nouvel-examen">Nouvel examen</button>
+            <button class="bouton" type="submit" id="bouton-rapport">Valider et passer au rapport</button>
+            <button class="bouton secondaire" type="button" id="retour-image-3">Revenir à l'image</button>
           </div>
         </form>
+      </div>
+    </section>
+
+    <!-- RAPPORT : relire le résumé, puis télécharger le PDF -->
+    <section class="vue" id="vue-rapport" aria-labelledby="titre-rapport" hidden>
+      <div class="vue-tete">
+        <div>
+          <p class="fil-ariane"><span>Analyser une radio</span> <span aria-hidden="true">›</span> <button class="bouton-lien" type="button" id="retour-diagnostic">Diagnostic</button> <span aria-hidden="true">›</span> Rapport</p>
+          <h1 id="titre-rapport">Rapport du patient</h1>
+          <p>Relisez le résumé. Le PDF reprend l'image telle que vous l'avez réglée, l'identité du patient, le résultat de l'IA et votre décision.</p>
+        </div>
+      </div>
+      <div class="grille-rapport">
+        <figure class="diagnostic-image">
+          <div class="diagnostic-cadre"><img id="rapport-image" alt="Radiographie du rapport"></div></figure>
+        <div class="panneau resume-rapport">
+          <h2>Résumé</h2>
+          <dl class="lignes-cr" id="rapport-resume"></dl>
+          <h3>Conclusion</h3>
+          <p id="rapport-conclusion"></p>
+          <div class="actions-ligne actions-rapport">
+            <button class="bouton" type="button" id="bouton-telecharger">Télécharger le rapport (PDF)</button>
+            <button class="bouton secondaire" type="button" id="bouton-modifier">Modifier le diagnostic</button>
+            <button class="bouton secondaire" type="button" id="bouton-nouvel-examen">Nouvel examen</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -132,7 +182,7 @@
         </div>
         <div class="tableau-defilant" id="zone-table-lot" hidden>
           <table class="donnees" id="table-lot">
-            <thead><tr><th>Fichier</th><th>Décision</th><th>Type</th><th>Prédiction</th><th class="nombre">Confiance</th><th class="nombre">Confiance du routeur</th><th class="nombre">Temps (ms)</th></tr></thead>
+            <thead><tr><th>Fichier</th><th>Décision</th><th>Type</th><th>Résultat de l'IA</th><th class="nombre">Confiance</th><th class="nombre">Confiance du routeur</th><th class="nombre">Temps (ms)</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -144,7 +194,7 @@
       <div class="vue-tete">
         <div>
           <h1>Historique</h1>
-          <p>Vos 500 analyses les plus récentes (celles de tout le service pour un administrateur). Le journal ne garde jamais le nom du fichier, seulement une empreinte de l'image.</p>
+          <p>Vos 500 analyses les plus récentes (celles de tout le service pour un administrateur). Ni l'image ni le nom du fichier ne sont gardés.</p>
         </div>
         <button class="bouton secondaire petit" id="bouton-rafraichir-historique" type="button">Actualiser</button>
       </div>
@@ -159,25 +209,70 @@
             </select>
           </label>
           <label>Type<select id="filtre-type"><option value="">Tous</option></select></label>
-          <label>Médecin
+          <label class="filtre-medecin">Médecin
             <select id="filtre-medecin"><option value="">Tout le monde</option><option value="moi">Mes analyses</option></select>
           </label>
           <span class="discret" id="compte-historique"></span>
         </div>
         <div class="limite-hauteur">
           <table class="donnees" id="table-historique">
-            <thead><tr><th>Date</th><th>Empreinte de l'image</th><th>Médecin</th><th>Décision</th><th>Type</th><th>Prédiction</th><th class="nombre">Confiance</th><th>Version</th><th class="nombre">Temps (ms)</th></tr></thead>
+            <thead><tr><th>Date</th><th>Empreinte de l'image</th><th>Médecin</th><th>Décision</th><th>Type</th><th>Résultat de l'IA</th><th class="nombre">Confiance</th><th>Version</th><th class="nombre">Temps (ms)</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- SURVEILLANCE -->
+    <!-- SUIVI DE QUALITÉ (le médecin, ses propres analyses) -->
+    <section class="vue" id="vue-qualite" role="tabpanel" aria-labelledby="onglet-qualite" hidden>
+      <div class="vue-tete">
+        <div>
+          <h1>Suivi de qualité</h1>
+          <p>Vos analyses des 30 derniers jours et vos avis sur les réponses de l'IA. Ce sont vos avis « d'accord » ou « corrigé » qui disent si l'IA se trompe.</p>
+        </div>
+        <button class="bouton secondaire petit" id="bouton-rafraichir-qualite" type="button">Actualiser</button>
+      </div>
+      <div class="alertes" id="alerte-qualite" aria-live="polite"></div>
+      <div class="tuiles tuiles-quatre" id="tuiles-qualite"></div>
+      <div class="graphiques">
+        <div class="panneau">
+          <div class="panneau-tete"><h2>Mon taux d'accord avec l'IA, par type de radio</h2></div>
+          <div class="repartition" id="accord-par-type"></div>
+        </div>
+        <div class="panneau">
+          <div class="panneau-tete"><h2>Mon activité, 14 derniers jours</h2></div>
+          <div class="graphe" id="graphique-activite"></div>
+        </div>
+      </div>
+      <div class="graphiques">
+        <div class="panneau">
+          <div class="panneau-tete"><h2>Où l'IA se trompe le plus</h2><span class="discret">vos corrections, 30 jours</span></div>
+          <p class="discret aide-panneau">Ce que l'IA a répondu, et ce que vous avez corrigé. Une erreur qui revient est à signaler à l'administrateur.</p>
+          <ol class="erreurs-frequentes" id="erreurs-frequentes"></ol>
+        </div>
+        <div class="panneau">
+          <div class="panneau-tete"><h2>Par type de radio</h2><span class="discret">30 jours</span></div>
+          <p class="discret aide-panneau">Combien de radios de chaque type, et la part de résultats à vérifier.</p>
+          <div class="repartition" id="types-analyses"></div>
+        </div>
+      </div>
+      <div class="panneau">
+        <div class="panneau-tete"><h2>Mes radios à vérifier</h2><span class="discret" id="compte-a-verifier"></span></div>
+        <p class="discret">Résultats sous le seuil du modèle, ou refusés par l'IA. L'image n'est pas conservée : pour la revoir, l'analyser de nouveau.</p>
+        <div class="limite-hauteur">
+          <table class="donnees" id="table-a-verifier">
+            <thead><tr><th>Date</th><th>Type</th><th>Résultat de l'IA</th><th class="nombre">Confiance</th><th>Mon avis</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SURVEILLANCE TECHNIQUE (administrateurs) -->
     <section class="vue" id="vue-surveillance" role="tabpanel" aria-labelledby="onglet-surveillance" hidden>
       <div class="vue-tete">
         <div>
-          <h1>Surveillance</h1>
+          <h1>Surveillance technique</h1>
           <p>Les refus, la confiance et le temps de réponse servent à repérer un changement ; ils ne disent pas si les réponses sont justes. Seuls les avis des médecins, en bas de page, mesurent la justesse.</p>
         </div>
         <div class="filtres">
@@ -227,21 +322,18 @@
     <section class="vue" id="vue-modeles" role="tabpanel" aria-labelledby="onglet-modeles" hidden>
       <div class="vue-tete">
         <div>
-          <h1>Modèles en service</h1>
+          <h1>Modèles et versions</h1>
           <p>Versions et seuils lus dans l'API. Le routeur refuse sous son seuil ; un modèle spécialisé marque son résultat incertain sous le sien.</p>
         </div>
         <button class="bouton secondaire petit" id="bouton-recharger" type="button" hidden>Recharger la configuration</button>
       </div>
       <div class="message info" id="message-modeles" role="status" hidden></div>
       <div class="panneau" id="contenu-modeles"></div>
-    </section>
 
-    <!-- VERSIONS -->
-    <section class="vue" id="vue-versions" role="tabpanel" aria-labelledby="onglet-versions" hidden>
-      <div class="vue-tete">
+      <div class="vue-tete sous-titre-vue">
         <div>
-          <h1>Versions des modèles</h1>
-          <p>Chaque configuration mise en service est gardée. Un administrateur peut revenir à une version précédente : les modèles de ce moment-là sont remis en service.</p>
+          <h2>Versions et retour arrière</h2>
+          <p>Chaque configuration mise en service est gardée. Revenir à une version précédente remet en service les modèles de ce moment-là.</p>
         </div>
         <button class="bouton secondaire petit" id="bouton-rafraichir-versions" type="button">Actualiser</button>
       </div>
@@ -257,15 +349,15 @@
       <div class="vue-tete">
         <div>
           <h1>Comptes du personnel</h1>
-          <p>Créer un compte, le désactiver ou donner un mot de passe provisoire. Transmettez les mots de passe en personne, jamais par message.</p>
+          <p>Créer un compte, le désactiver ou donner un mot de passe provisoire. Le matricule est donné automatiquement : RAD-… pour un radiologue, ADM-… pour un administrateur. Transmettez matricule et mot de passe en personne, jamais par message.</p>
         </div>
       </div>
       <div class="panneau">
         <h2>Nouveau compte</h2>
+        <div class="message info" id="message-compte" role="status" hidden></div>
         <form class="formulaire-compte" id="formulaire-compte" autocomplete="off">
-          <label>Identifiant<input name="identifiant" required placeholder="dr.hodan" autocapitalize="none" spellcheck="false"></label>
           <label>Nom affiché<input name="nom" required placeholder="Dr Hodan Ali"></label>
-          <label>Rôle<select name="role"><option value="medecin">Médecin</option><option value="administrateur">Administrateur</option></select></label>
+          <label>Rôle<select name="role"><option value="medecin">Radiologue (RAD-…)</option><option value="administrateur">Administrateur (ADM-…)</option></select></label>
           <label>Mot de passe provisoire<input name="mot_de_passe" type="password" required minlength="10" autocomplete="new-password"></label>
           <button class="bouton" type="submit">Créer le compte</button>
         </form>
@@ -286,7 +378,7 @@
       <dt><kbd>N</kbd></dt><dd>Nouvelle analyse</dd>
       <dt><kbd>A</kbd></dt><dd>Accueil du service</dd>
       <dt><kbd>H</kbd></dt><dd>Historique</dd>
-      <dt><kbd>S</kbd></dt><dd>Surveillance</dd>
+      <dt><kbd>S</kbd></dt><dd>Suivi de qualité</dd>
       <dt><kbd>D</kbd></dt><dd>Mode sombre ou clair</dd>
       <dt><kbd>P</kbd></dt><dd>Imprimer l'image affichée</dd>
       <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoomer, dézoomer, revenir à l'image entière</dd>

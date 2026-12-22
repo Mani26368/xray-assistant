@@ -5,7 +5,7 @@
 const JOURNAL = `${API}/journal`;  // un médecin ne reçoit que ses analyses ; un administrateur, tout
 const TYPES = ["thorax", "os", "genou", "colonne", "dents"];
 const NOM_TYPE = { thorax: "Thorax", os: "Os", genou: "Genou", colonne: "Colonne", dents: "Dents" };
-const LIBELLE_DECISION = { ok: "Réponse donnée", unknown_type: "Type inconnu (refus)", uniform_image: "Image uniforme (refus)" };
+const LIBELLE_DECISION = { ok: "Réponse donnée", unknown_type: "Type non reconnu", uniform_image: "Image uniforme" };
 const REFUS = new Set(["unknown_type", "uniform_image"]);
 const SEUIL_ROUTEUR_DEFAUT = 0.6;
 
@@ -17,7 +17,7 @@ let visionneuseActive = null; // pour les raccourcis de zoom
 /* ---------- outils ---------- */
 
 // Les dents sont multi-étiquettes : le modèle peut renvoyer une liste.
-const texteLabel = (l) => (Array.isArray(l) ? (l.length ? l.join(", ") : "aucune anomalie") : (l ?? ""));
+const texteLabel = (l) => (Array.isArray(l) ? (l.length ? l.map(libelle).join(", ") : "aucun problème") : (l == null ? "" : libelle(l)));
 const pourcent = (x) => (x == null ? "–" : `${Math.round(x * 100)} %`);
 const nombre = (x, d = 0) => (x == null ? "–" : x.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 const dateLisible = (iso) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" });
@@ -69,12 +69,13 @@ function champ(titre, valeur) {
 /* ---------- onglets ---------- */
 
 const tousLesOnglets = [...document.querySelectorAll('[role="tab"]')];
-let onglets = tousLesOnglets;  // l'onglet Comptes n'est ajouté que pour les administrateurs
+let onglets = tousLesOnglets;  // les onglets marqués data-admin ne sont gardés que pour les administrateurs
 const CHARGEMENTS = { "vue-historique": () => chargerHistorique(), "vue-surveillance": () => chargerSurveillance(),
-  "vue-modeles": () => chargerModeles(), "vue-versions": () => chargerVersions(), "vue-comptes": () => chargerComptes() };
+  "vue-qualite": () => chargerQualite(), "vue-modeles": () => { chargerModeles(); chargerVersions(); }, "vue-comptes": () => chargerComptes() };
 
 function ouvrir(onglet, focus = false) {
   $("vue-diagnostic").hidden = true;
+  $("vue-rapport").hidden = true;
   history.replaceState(null, "", `#${onglet.id.replace("onglet-", "")}`);
   for (const o of onglets) {
     const actif = o === onglet;
@@ -136,7 +137,19 @@ let fichierUn = null;
 let urlApercu = null;
 let derniereAnalyse = null;  // { res, nomFichier, v, carte } : ce que la page Diagnostic reprend
 
-async function choisirFichier(fichier) {
+/* Le parcours d'un examen, étape par étape : 1 déposer, 2 analyser, 3 lire l'image, 4 diagnostic, 5 rapport. */
+function etape(n) {
+  document.querySelectorAll(".etapes-parcours li").forEach((li) => {
+    const k = Number(li.dataset.etape);
+    li.classList.toggle("fait", k < n);
+    if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+}
+// Le même repère d'étapes en haut des pages Diagnostic et Rapport.
+["vue-diagnostic", "vue-rapport"].forEach((id) => $(id).querySelector(".vue-tete").after($("etapes-parcours").cloneNode(true)));
+document.querySelectorAll(".etapes-parcours").forEach((ol, i) => { if (i) ol.removeAttribute("id"); });
+
+function choisirFichier(fichier) {
   if (!fichier) return;
   if (!["image/png", "image/jpeg"].includes(fichier.type)) {
     $("resultat").replaceChildren(message("erreur", "Ce fichier n'est pas une image PNG ou JPG. Choisir une radiographie dans l'un de ces formats."));
@@ -145,17 +158,40 @@ async function choisirFichier(fichier) {
   fichierUn = fichier;
   if (urlApercu) URL.revokeObjectURL(urlApercu);
   urlApercu = URL.createObjectURL(fichier);
+  const image = $("apercu-image");
+  image.addEventListener("load", () => { $("apercu-dimensions").textContent = `${image.naturalWidth} × ${image.naturalHeight} px`; }, { once: true });
+  image.src = urlApercu;
+  $("apercu-nom").textContent = fichier.name;
+  $("apercu-taille").textContent = taille(fichier.size);
+  $("apercu-dimensions").textContent = "…";
+  $("resultat").replaceChildren();
   $("zone-depot").hidden = true;
-  $("resultat").replaceChildren(el("div", { class: "panneau vide analyse-en-cours" },
-    el("span", { class: "chargement", "aria-hidden": "true" }), el("p", { text: `Analyse de ${fichier.name} en cours…` })));
-  try {
-    afficherCompteRendu(await predire(fichier), fichier.name);
-  } catch (erreur) {
-    if (erreur instanceof SessionTerminee) return;
-    $("zone-depot").hidden = false;
-    $("resultat").replaceChildren(message("erreur", erreur.message));
-  }
+  $("zone-apercu").hidden = false;
+  etape(2);
+  $("bouton-analyser").focus();
 }
+
+$("bouton-analyser").addEventListener("click", async () => {
+  const bouton = $("bouton-analyser");
+  bouton.disabled = true;
+  bouton.replaceChildren(el("span", { class: "chargement", "aria-hidden": "true" }), " Analyse en cours…");
+  try {
+    afficherCompteRendu(await predire(fichierUn), fichierUn.name);
+  } catch (erreur) {
+    if (!(erreur instanceof SessionTerminee)) $("resultat").replaceChildren(message("erreur", erreur.message));
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = "Analyser la radiographie";
+  }
+});
+
+$("bouton-changer-image").addEventListener("click", () => {
+  $("zone-apercu").hidden = true;
+  $("zone-depot").hidden = false;
+  $("fichier-une").value = "";
+  $("resultat").replaceChildren();
+  etape(1);
+});
 
 $("fichier-une").addEventListener("change", (e) => choisirFichier(e.target.files[0]));
 const depot = $("depot-une");
@@ -327,7 +363,7 @@ function blocProbabilites(res) {
       const choisie = res.multi_label ? p >= 0.5 : classe === res.label;
       const remplissage = el("i");
       remplissage.style.width = `${p * 100}%`;
-      return el("li", { class: choisie ? "choisie" : null }, remplissage, el("span", { text: classe }), el("strong", { text: pourcent(p) }));
+      return el("li", { class: choisie ? "choisie" : null }, remplissage, el("span", { text: libelle(classe) }), el("strong", { text: pourcent(p) }));
     })),
     res.multi_label ? el("p", { class: "discret", text: "Chaque problème est évalué à part : les pourcentages ne s'additionnent pas." }) : null);
 }
@@ -365,7 +401,9 @@ function afficherCompteRendu(res, nomFichier) {
       versDiagnostic));
 
   $("bouton-autre-radio").hidden = false;
+  $("zone-apercu").hidden = true;
   $("resultat").replaceChildren(el("article", { class: "analyse station" }, colonneImage, panneau));
+  etape(3);
 }
 
 /* ---------- DIAGNOSTIC ----------
@@ -424,7 +462,7 @@ function lignesResultat(res) {
       ["N° d'analyse", res.prediction_id ?? "–"]];
   }
   const probas = Object.entries(res.probabilities ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5)
-    .map(([c, p]) => `${c} ${pourcent(p)}`).join(", ");
+    .map(([c, p]) => `${libelle(c)} ${pourcent(p)}`).join(", ");
   return [
     ["Type reconnu", `${NOM_TYPE[res.radio_type] ?? res.radio_type} (routeur ${pourcent(res.router_confidence)})`],
     ["Résultat", texteLabel(res.label)],
@@ -451,7 +489,8 @@ async function ouvrirDiagnostic() {
   $("diagnostic-legende").textContent = legende;
 
   const zone = $("dg-resultat");
-  zone.replaceChildren(el("dl", { class: "lignes-cr" }, ...lignesResultat(res).map(([t, val]) =>
+  // À l'écran, les probabilités sont en barres juste en dessous : pas besoin de la ligne de texte (gardée dans le PDF).
+  zone.replaceChildren(el("dl", { class: "lignes-cr" }, ...lignesResultat(res).filter(([t]) => t !== "Probabilités").map(([t, val]) =>
     el("div", {}, el("dt", { text: t }), el("dd", { text: val })))));
   if (refus) zone.prepend(el("span", { class: "etiquette refus", text: "L'IA a refusé de répondre" }));
   else {
@@ -462,22 +501,34 @@ async function ouvrirDiagnostic() {
 
   $("dg-choix").hidden = refus;
   $("dg-transmettre").closest("label").hidden = refus || !res.prediction_id;
-  $("dg-correction").replaceChildren(...possiblesCorrections(res).map((c) => el("option", { value: c, text: c })));
+  $("dg-correction").replaceChildren(...possiblesCorrections(res).map((c) => el("option", { value: c, text: libelle(c) })));
   $("dg-erreur").hidden = true;
 
-  document.querySelectorAll(".vue").forEach((vue) => { vue.hidden = vue.id !== "vue-diagnostic"; });
-  history.replaceState(null, "", "#diagnostic");
+  montrerVue("vue-diagnostic");
+  etape(4);
   window.scrollTo({ top: 0 });
   $("titre-diagnostic").focus({ preventScroll: true });
 }
 
+function montrerVue(id) {
+  document.querySelectorAll(".vue").forEach((vue) => { vue.hidden = vue.id !== id; });
+  window.scrollTo({ top: 0 });
+}
+
 function revenirImage() {
-  $("vue-diagnostic").hidden = true;
-  $("vue-analyser").hidden = false;
+  montrerVue("vue-analyser");
   history.replaceState(null, "", "#analyser");
+  etape(derniereAnalyse ? 3 : $("zone-apercu").hidden ? 1 : 2);
+}
+function revenirDiagnostic() {
+  montrerVue("vue-diagnostic");
+  etape(4);
 }
 $("retour-image").addEventListener("click", revenirImage);
 $("retour-image-2").addEventListener("click", revenirImage);
+$("retour-image-3").addEventListener("click", revenirImage);
+$("retour-diagnostic").addEventListener("click", revenirDiagnostic);
+$("bouton-modifier").addEventListener("click", revenirDiagnostic);
 $("titre-diagnostic").tabIndex = -1;
 
 document.querySelectorAll('input[name="decision"]').forEach((r) => r.addEventListener("change", () => {
@@ -528,13 +579,13 @@ $("formulaire-diagnostic").addEventListener("submit", async (evenement) => {
     const octets = new Uint8Array(await blob.arrayBuffer());
     const pdf = PDF.rapport({
       service: "Service de radiologie · Assistant radiographies",
-      medecin: utilisateur?.nom ?? "",
+      medecin: utilisateur ? `${utilisateur.nom} (${utilisateur.identifiant})` : "",
       date: new Date().toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }),
       identite: [["N° de la radio", valeur("dg-numero")], ["Nom du patient", valeur("dg-nom")], ["ID du patient", valeur("dg-id")], ["N° de sécurité sociale", valeur("dg-secu")]],
       image: { octets, largeur: examen.toile.width, hauteur: examen.toile.height, legende: examen.legende.replace("Image entière, réglages du médecin : ", "Réglages : ") },
       resultatIa: lignesResultat(res),
       decision: [
-        ["Décision", refus ? "L'IA a refusé de répondre ; conclusion du médecin ci-dessous" : decision === "accord" ? "Résultat de l'IA confirmé" : `Résultat corrigé : ${correction}`],
+        ["Décision", refus ? "L'IA a refusé de répondre ; conclusion du médecin ci-dessous" : decision === "accord" ? "Résultat de l'IA confirmé" : `Résultat corrigé : ${libelle(correction)}`],
         ["Avis transmis (surveillance)", refus ? "sans objet" : transmis ? "oui, sans identité ni commentaire" : "non"],
       ],
       commentaire: $("dg-commentaire").value.trim(),
@@ -543,12 +594,16 @@ $("formulaire-diagnostic").addEventListener("submit", async (evenement) => {
         "La carte Grad-CAM montre les zones qui ont le plus pesé dans la prédiction, pas la cause du résultat.",
       ],
     });
-    const lien = el("a", { href: URL.createObjectURL(pdf), download: `rapport_${valeur("dg-numero").replace(/[^\w.-]+/g, "_")}.pdf` });
-    document.body.append(lien);
-    lien.click();
-    lien.remove();
-    setTimeout(() => URL.revokeObjectURL(lien.href), 10000);
-    toast("Rapport téléchargé.");
+    examen.pdf = pdf;
+    examen.nomPdf = `rapport_${valeur("dg-numero").replace(/[^\w.-]+/g, "_")}.pdf`;
+    afficherRapport({
+      resume: [["N° de la radio", valeur("dg-numero")], ["Patient", `${valeur("dg-nom")} (ID ${valeur("dg-id")})`],
+        ["N° de sécurité sociale", valeur("dg-secu")],
+        ["Résultat de l'IA", REFUS.has(res.status) ? "Pas de réponse (refus)" : `${texteLabel(res.label)}, ${pourcent(res.confidence)}`],
+        ["Décision", refus ? "Conclusion du médecin" : decision === "accord" ? "Résultat de l'IA confirmé" : `Résultat corrigé : ${libelle(correction)}`],
+        ["Médecin", utilisateur ? `${utilisateur.nom} (${utilisateur.identifiant})` : ""]],
+      conclusion: $("dg-commentaire").value.trim() || "Aucune conclusion écrite.",
+    });
   } catch (erreur) {
     if (!(erreur instanceof SessionTerminee)) toast(`Le rapport n'a pas pu être créé : ${erreur.message}`, "erreur");
   } finally {
@@ -558,6 +613,7 @@ $("formulaire-diagnostic").addEventListener("submit", async (evenement) => {
 
 function autreRadio() {
   $("resultat").replaceChildren();
+  $("zone-apercu").hidden = true;
   $("zone-depot").hidden = false;
   $("bouton-autre-radio").hidden = true;
   $("fichier-une").value = "";
@@ -569,6 +625,26 @@ function autreRadio() {
   revenirImage();
 }
 $("bouton-autre-radio").addEventListener("click", autreRadio);
+
+function afficherRapport({ resume, conclusion }) {
+  $("rapport-image").src = $("diagnostic-image").src;
+  $("rapport-resume").replaceChildren(...resume.map(([t, v]) => el("div", {}, el("dt", { text: t }), el("dd", { text: v }))));
+  $("rapport-conclusion").textContent = conclusion;
+  montrerVue("vue-rapport");
+  etape(5);
+  $("titre-rapport").focus({ preventScroll: true });
+}
+$("titre-rapport").tabIndex = -1;
+
+$("bouton-telecharger").addEventListener("click", () => {
+  if (!examen?.pdf) return;
+  const lien = el("a", { href: URL.createObjectURL(examen.pdf), download: examen.nomPdf });
+  document.body.append(lien);
+  lien.click();
+  lien.remove();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 10000);
+  toast("Rapport téléchargé.");
+});
 $("bouton-nouvel-examen").addEventListener("click", autreRadio);
 
 /* ---------- LOT ---------- */
@@ -674,10 +750,10 @@ function afficherHistorique() {
       el("td", { class: "tabulaire", text: dateLisible(l.time) }),
       el("td", { class: "tabulaire", text: l.image_hash ?? "–" }),
       el("td", { text: l.utilisateur ?? "–" }),
-      el("td", {}, REFUS.has(l.status) ? el("span", { class: "etiquette refus", text: LIBELLE_DECISION[l.status] }) : "Réponse"),
-      el("td", { text: NOM_TYPE[l.radio_type] ?? l.radio_type ?? "" }),
-      el("td", {}, texteLabel(l.label), l.uncertain ? el("span", { class: "etiquette incertain", text: "incertain" }) : null),
-      el("td", { class: "nombre", text: pourcent(l.confidence) }),
+      el("td", {}, REFUS.has(l.status) ? el("span", { class: "etiquette refus", text: LIBELLE_DECISION[l.status] }) : el("span", { class: "etiquette sur", text: "Réponse donnée" })),
+      el("td", { text: NOM_TYPE[l.radio_type] ?? (l.status === "uniform_image" ? "Image vide" : "Non reconnu") }),
+      el("td", {}, REFUS.has(l.status) ? "Pas de réponse" : texteLabel(l.label), l.uncertain ? el("span", { class: "etiquette incertain", text: "à vérifier" }) : null),
+      el("td", { class: "nombre", text: REFUS.has(l.status) ? "Sans objet" : pourcent(l.confidence) }),
       el("td", { text: l.model_version ?? "" }),
       el("td", { class: "nombre", text: nombre(l.latency_ms, 1) }),
     )));
@@ -688,6 +764,131 @@ function afficherHistorique() {
 $("filtre-type").append(...TYPES.map((t) => el("option", { value: t, text: NOM_TYPE[t] })));
 ["filtre-decision", "filtre-type", "filtre-medecin"].forEach((id) => $(id).addEventListener("change", afficherHistorique));
 $("bouton-rafraichir-historique").addEventListener("click", chargerHistorique);
+
+/* ---------- SUIVI DE QUALITÉ ----------
+   Pour le médecin : ses propres analyses et ses propres avis, en mots simples. Les chiffres techniques
+   (latence, confiance du routeur, dérive) sont dans la Surveillance technique, réservée aux administrateurs. */
+
+async function chargerQualite() {
+  let journal, retours;
+  try {
+    [journal, retours] = await Promise.all([lireJournal(), lireRetours()]);
+  } catch (erreur) {
+    if (!(erreur instanceof SessionTerminee)) $("alerte-qualite").replaceChildren(message("erreur", erreur.message));
+    return;
+  }
+  const moi = utilisateur?.identifiant;
+  const maintenant = Date.now();
+  const depuis = (jours) => (l) => maintenant - new Date(l.time).getTime() <= jours * JOUR;
+  const miennes = journal.filter((l) => !moi || l.utilisateur === moi);
+  const mesAvis = retours.filter((r) => !moi || r.utilisateur === moi);
+  const analyses30 = miennes.filter(depuis(30));
+  const avis30 = mesAvis.filter(depuis(30));
+  const avisParId = new Map(mesAvis.map((r) => [r.prediction_id, r]));
+  const aVerifier = analyses30.filter((l) => l.uncertain || REFUS.has(l.status)).reverse();
+  const daccord = avis30.filter((r) => r.accord).length;
+
+  // Alertes en clair
+  const alertes = [];
+  if (avis30.length >= 5) {
+    const taux = daccord / avis30.length;
+    if (taux < 0.8) {
+      alertes.push({ niveau: taux < 0.6 ? "rouge" : "ambre", titre: "L'IA se trompe plus souvent que d'habitude",
+        detail: `Vous l'avez corrigée sur ${avis30.length - daccord} de vos ${avis30.length} derniers avis (${pourcent(taux)} d'accord). Restez vigilant et prévenez l'administrateur du service.` });
+    } else {
+      alertes.push({ niveau: "verte", titre: "Rien d'inhabituel",
+        detail: `Vous êtes d'accord avec l'IA sur ${pourcent(taux)} de vos avis des 30 derniers jours.` });
+    }
+  } else {
+    alertes.push({ niveau: "grise", titre: "Pas encore assez d'avis",
+      detail: "Donnez votre avis sur la page Diagnostic (« Je confirme » ou « Je corrige ») : à partir de 5 avis, ce suivi vous dit si l'IA se trompe plus souvent." });
+  }
+  const semaine = miennes.filter(depuis(7));
+  if (semaine.length >= 5) {
+    const part = semaine.filter((l) => l.uncertain || REFUS.has(l.status)).length / semaine.length;
+    if (part > 0.3) alertes.push({ niveau: "ambre", titre: "Beaucoup de radios à vérifier cette semaine",
+      detail: `${pourcent(part)} de vos radios des 7 derniers jours sont sous le seuil ou refusées. Vérifiez la qualité des images envoyées.` });
+  }
+  afficherAlertes($("alerte-qualite"), alertes);
+
+  // Comparaison avec la semaine d'avant, en points de pourcentage
+  const avisSemaine = mesAvis.filter(depuis(7));
+  const avisAvant = mesAvis.filter((r) => { const age = maintenant - new Date(r.time).getTime(); return age > 7 * JOUR && age <= 14 * JOUR; });
+  const taux = (liste) => (liste.length ? liste.filter((r) => r.accord).length / liste.length : null);
+  const ecart = taux(avisSemaine) != null && taux(avisAvant) != null ? Math.round((taux(avisSemaine) - taux(avisAvant)) * 100) : null;
+  const sansAvis = analyses30.filter((l) => l.status === "ok" && !avisParId.has(l.prediction_id)).length;
+  const tuiles = [
+    ["Mes analyses", nombre(analyses30.length), `dont ${nombre(miennes.filter(depuis(7)).length)} cette semaine`],
+    ["D'accord avec l'IA", avis30.length ? pourcent(daccord / avis30.length) : "Pas d'avis",
+      ecart == null ? "pas de comparaison possible" : `${ecart >= 0 ? "+" : ""}${ecart} points sur la semaine`],
+    ["Mes avis donnés", nombre(avis30.length), `${nombre(sansAvis)} résultat(s) sans avis`],
+    ["Radios à vérifier", nombre(aVerifier.length), analyses30.length ? `${pourcent(aVerifier.length / analyses30.length)} de mes radios` : "aucune radio"],
+  ];
+  $("tuiles-qualite").replaceChildren(...tuiles.map(([libelleTuile, valeur, detail]) =>
+    el("div", { class: "tuile" }, el("div", { class: "valeur", text: valeur }), el("div", { class: "libelle", text: libelleTuile }),
+      el("div", { class: "detail-tuile", text: detail }))));
+
+  // Où l'IA se trompe le plus : les corrections qui reviennent
+  const paires = new Map();
+  for (const r of avis30.filter((a) => !a.accord)) {
+    const cle = `${r.radio_type}|${r.label_predit}|${r.correction}`;
+    paires.set(cle, { ...(paires.get(cle) ?? { type: r.radio_type, ia: r.label_predit, medecin: r.correction, n: 0 }), n: (paires.get(cle)?.n ?? 0) + 1 });
+  }
+  const frequentes = [...paires.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+  $("erreurs-frequentes").replaceChildren(...(frequentes.length ? frequentes.map((p) => el("li", {},
+    el("span", { class: "type-erreur", text: NOM_TYPE[p.type] ?? p.type }),
+    el("span", { class: "paire-erreur" }, el("span", { class: "ia", text: libelle(p.ia) }), el("span", { class: "fleche-erreur", "aria-label": "corrigé en", text: "→" }),
+      el("strong", { text: libelle(p.medecin) })),
+    el("span", { class: "nb-erreur", text: `${p.n} fois` }))) : [el("li", { class: "vide-erreurs", text: "Aucune correction sur les 30 derniers jours." })]));
+
+  // Par type de radio : volume et part à vérifier
+  const max = Math.max(1, ...TYPES.map((t) => analyses30.filter((l) => l.radio_type === t).length));
+  $("types-analyses").replaceChildren(...TYPES.map((t) => {
+    const duType = analyses30.filter((l) => l.radio_type === t);
+    const remplissage = el("span");
+    remplissage.style.width = `${(duType.length / max) * 100}%`;
+    const douteux = duType.filter((l) => l.uncertain).length;
+    return el("div", { class: "repartition-ligne ligne-accord" },
+      el("span", { text: NOM_TYPE[t] }), el("span", { class: "jauge-barre" }, remplissage),
+      el("strong", { text: nombre(duType.length) }),
+      el("span", { class: "discret nb-avis", text: duType.length ? `${pourcent(douteux / duType.length)} à vérifier` : "" }));
+  }));
+
+  // Taux d'accord par type
+  $("accord-par-type").replaceChildren(...TYPES.map((t) => {
+    const avisType = avis30.filter((r) => r.radio_type === t);
+    const taux = avisType.length ? avisType.filter((r) => r.accord).length / avisType.length : null;
+    const remplissage = el("span");
+    remplissage.style.width = `${(taux ?? 0) * 100}%`;
+    return el("div", { class: "repartition-ligne ligne-accord" },
+      el("span", { text: NOM_TYPE[t] }), el("span", { class: "jauge-barre" }, remplissage),
+      el("strong", { text: taux == null ? "" : pourcent(taux) }),
+      el("span", { class: "discret nb-avis", text: `${avisType.length} avis` }));
+  }));
+
+  // Activité des 14 derniers jours
+  const jours = [...Array(14)].map((_, i) => {
+    const d = new Date(maintenant - (13 - i) * JOUR);
+    const cle = d.toLocaleDateString("fr-CA");
+    return { nom: d.toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" }),
+      valeur: miennes.filter((l) => new Date(l.time).toLocaleDateString("fr-CA") === cle).length };
+  });
+  dessinerBarres($("graphique-activite"), jours, "Mes analyses par jour, 14 derniers jours");
+
+  // Radios à vérifier
+  $("compte-a-verifier").textContent = `${aVerifier.length} radio(s)`;
+  $("table-a-verifier").tBodies[0].replaceChildren(...(aVerifier.length ? aVerifier.slice(0, 200).map((l) => {
+    const avis = avisParId.get(l.prediction_id);
+    return el("tr", {},
+      el("td", { class: "tabulaire", text: dateCourte(l.time) }),
+      el("td", { text: NOM_TYPE[l.radio_type] ?? (l.status === "uniform_image" ? "Image vide" : "Non reconnu") }),
+      el("td", {}, REFUS.has(l.status) ? el("span", { class: "etiquette refus", text: LIBELLE_DECISION[l.status] }) : texteLabel(l.label),
+        l.uncertain ? el("span", { class: "etiquette incertain", text: "à vérifier" }) : null),
+      el("td", { class: "nombre", text: REFUS.has(l.status) ? (l.router_confidence != null ? `${pourcent(l.router_confidence)} (type)` : "Sans objet") : pourcent(l.confidence) }),
+      el("td", { text: avis ? (avis.accord ? "D'accord" : `Corrigé : ${libelle(avis.correction)}`) : REFUS.has(l.status) ? "Sans objet" : "Pas encore donné" }));
+  }) : [el("tr", {}, el("td", { colspan: "5", class: "discret", text: "Aucune radio à vérifier sur les 30 derniers jours." }))]));
+}
+$("bouton-rafraichir-qualite").addEventListener("click", chargerQualite);
 
 /* ---------- SURVEILLANCE ---------- */
 
@@ -784,9 +985,10 @@ function montrerInfobulle(evenement, texte) {
 }
 const cacherInfobulle = () => { infobulle.hidden = true; };
 
-function graduations(max, n = 4) {
+function graduations(max, n = 4, entiers = false) {
   const pas = Math.pow(10, Math.floor(Math.log10(max / n || 1)));
-  const pasRond = [1, 2, 5, 10].map((m) => m * pas).find((p) => max / p <= n) ?? 10 * pas;
+  let pasRond = [1, 2, 5, 10].map((m) => m * pas).find((p) => max / p <= n) ?? 10 * pas;
+  if (entiers) pasRond = Math.max(1, pasRond);  // des nombres d'analyses : pas de demi-graduation
   const haut = Math.max(pasRond, Math.ceil(max / pasRond) * pasRond);
   const valeurs = [];
   for (let v = 0; v <= haut + 1e-9; v += pasRond) valeurs.push(v);
@@ -794,12 +996,12 @@ function graduations(max, n = 4) {
 }
 
 /* Barres : une seule série, une seule couleur ; le refus en gris neutre. */
-function dessinerBarres(zone, donnees) {
+function dessinerBarres(zone, donnees, description = "Nombre d'analyses par type de radio, et nombre de refus") {
   const L = 520, H = 260, m = { g: 40, d: 10, h: 20, b: 32 };
-  const { haut, valeurs } = graduations(Math.max(...donnees.map((d) => d.valeur), 1));
+  const { haut, valeurs } = graduations(Math.max(...donnees.map((d) => d.valeur), 1), 4, true);
   const largeur = (L - m.g - m.d) / donnees.length;
   const y = (v) => H - m.b - (v / haut) * (H - m.h - m.b);
-  const racine = svg("svg", { viewBox: `0 0 ${L} ${H}`, role: "img", "aria-label": "Nombre d'analyses par type de radio, et nombre de refus" });
+  const racine = svg("svg", { viewBox: `0 0 ${L} ${H}`, role: "img", "aria-label": description });
   for (const v of valeurs) {
     racine.append(svg("line", { class: "grille", x1: m.g, x2: L - m.d, y1: y(v), y2: y(v) }),
       texteSvg({ x: m.g - 6, y: y(v) + 4, "text-anchor": "end" }, nombre(v)));
@@ -814,7 +1016,7 @@ function dessinerBarres(zone, donnees) {
     zoneSurvol.addEventListener("mouseleave", cacherInfobulle);
     racine.append(svg("path", { class: d.refus ? "barre refus" : "barre", d: chemin }),
       texteSvg({ x: x + l / 2, y: H - m.b + 18, "text-anchor": "middle" }, d.nom),
-      texteSvg({ class: "valeur-barre", x: x + l / 2, y: yv - 6, "text-anchor": "middle" }, nombre(d.valeur)),
+      d.valeur ? texteSvg({ class: "valeur-barre", x: x + l / 2, y: yv - 6, "text-anchor": "middle" }, nombre(d.valeur)) : "",
       zoneSurvol);
   });
   racine.append(svg("line", { class: "axe", x1: m.g, x2: L - m.d, y1: H - m.b, y2: H - m.b }));
@@ -1092,7 +1294,7 @@ async function chargerComptes() {
     return;
   }
   $("table-comptes").replaceChildren(
-    el("thead", {}, el("tr", {}, ...["Identifiant", "Nom", "Rôle", "Statut", ""].map((t) => el("th", { text: t })))),
+    el("thead", {}, el("tr", {}, ...["Matricule", "Nom", "Rôle", "Statut", ""].map((t) => el("th", { text: t })))),
     el("tbody", {}, ...comptes.map((c) => {
       const actions = el("div", { class: "actions-compte" });
       const moi = c.identifiant === utilisateur?.identifiant;
@@ -1115,9 +1317,9 @@ async function envoyerCompte(adresse, corps, reussite) {
     const r = await appel(adresse, { method: "POST", headers: { "Content-Type": "application/json" }, body: corps ? JSON.stringify(corps) : undefined });
     const contenu = await lireJson(r);
     if (!r.ok) { toast(contenu.detail || `Erreur ${r.status}.`, "erreur"); return false; }
-    toast(reussite);
+    if (reussite) toast(reussite);
     chargerComptes();
-    return true;
+    return contenu;
   } catch (erreur) {
     if (!(erreur instanceof SessionTerminee)) toast("Le serveur ne répond pas.", "erreur");
     return false;
@@ -1145,7 +1347,15 @@ async function nouveauMotDePasse(c) {
 $("formulaire-compte").addEventListener("submit", async (e) => {
   e.preventDefault();
   const donnees = Object.fromEntries(new FormData(e.currentTarget));
-  if (await envoyerCompte(`${API}/auth/comptes`, donnees, `Compte ${donnees.identifiant.trim().toLowerCase()} créé.`)) e.currentTarget.reset();
+  const formulaire = e.currentTarget;
+  const compte = await envoyerCompte(`${API}/auth/comptes`, donnees, null);
+  if (!compte) return;
+  formulaire.reset();
+  const zone = $("message-compte");
+  zone.replaceChildren(el("span", {}, "Compte créé. Matricule de ", el("strong", { text: compte.nom }), " : ",
+    el("strong", { class: "matricule", text: compte.identifiant }), ". Donnez-le en personne avec le mot de passe provisoire."));
+  zone.hidden = false;
+  toast(`Compte ${compte.identifiant} créé.`);
 });
 
 /* ---------- fenêtre de confirmation ---------- */
@@ -1193,7 +1403,7 @@ document.addEventListener("keydown", (e) => {
     n: () => { ouvrir($("onglet-analyser"), true); if (!$("zone-depot").hidden) return; autreRadio(); },
     a: () => { window.location.href = "/accueil.html"; },
     h: () => ouvrir($("onglet-historique"), true),
-    s: () => ouvrir($("onglet-surveillance"), true),
+    s: () => ouvrir($("onglet-qualite"), true),
     d: () => $("bouton-theme").click(),
     p: () => { if (vueAnalyse && $("resultat").querySelector(".analyse")) window.print(); },
     "?": () => $("dialogue-aide").showModal(),
@@ -1215,8 +1425,10 @@ async function demarrer() {
   $("utilisateur-role").textContent = NOM_ROLE[session.role] ?? session.role;
   $("utilisateur-initiales").textContent = initiales(session.nom);
   $("bouton-recharger").hidden = session.role !== "administrateur";
-  if (session.role === "administrateur") $("onglet-comptes").hidden = false;
-  else onglets = tousLesOnglets.filter((o) => o.id !== "onglet-comptes");
+  const admin = session.role === "administrateur";
+  document.querySelectorAll("[data-admin]").forEach((e) => { e.hidden = !admin; });
+  document.body.classList.toggle("role-medecin", !admin);  // colonnes techniques cachées pour les radiologues
+  if (!admin) onglets = tousLesOnglets.filter((o) => !o.hasAttribute("data-admin"));
   appliquerTheme(lireReglage("theme-espace", "sombre"));
   $("icone-depot").replaceWith(icone("depot"));
   $("icone-depot-lot").replaceWith(icone("depot"));
@@ -1227,8 +1439,13 @@ async function demarrer() {
   $("retour-accueil").prepend(fleche);
   $("contenu").hidden = false;
   await verifierSysteme();
-  const demande = onglets.find((o) => `#${o.id.replace("onglet-", "")}` === window.location.hash);
-  ouvrir(demande ?? $("onglet-analyser"));
+  const ouvrirDepuisAdresse = () => {
+    const demande = onglets.find((o) => `#${o.id.replace("onglet-", "")}` === window.location.hash);
+    if (demande) ouvrir(demande);
+    return demande;
+  };
+  if (!ouvrirDepuisAdresse()) ouvrir($("onglet-analyser"));
+  window.addEventListener("hashchange", ouvrirDepuisAdresse);
 }
 
 demarrer();

@@ -5,13 +5,18 @@
 - Une connexion réussie donne un jeton aléatoire, envoyé dans un cookie HttpOnly (illisible par le
   JavaScript de la page) et SameSite=Strict (jamais envoyé depuis un autre site). Il expire après 8 heures.
 - Les sessions sont gardées en mémoire : redémarrer l'API déconnecte tout le monde.
-- Après 5 échecs en 15 minutes, un identifiant est bloqué 15 minutes.
+- Après 5 échecs en 15 minutes, un matricule est bloqué 15 minutes.
+
+Chaque compte a un matricule, donné automatiquement à sa création : RAD-0001, RAD-0002… pour les
+radiologues, ADM-0001… pour les administrateurs. On se connecte avec ce matricule et le mot de passe.
 
 Créer un compte (le mot de passe est demandé au clavier, jamais en argument) :
-    python -m app.auth ajouter dr.ahmed --nom "Dr Ahmed Ali" --role medecin
+    python -m app.auth ajouter --nom "Dr Ahmed Ali" --role medecin          -> RAD-0001
+    python -m app.auth ajouter --nom "Administrateur" --role administrateur  -> ADM-0001
     python -m app.auth liste
-    python -m app.auth mot-de-passe dr.ahmed
-    python -m app.auth desactiver dr.ahmed
+    python -m app.auth mot-de-passe RAD-0001
+    python -m app.auth desactiver RAD-0001
+    python -m app.auth migrer        (anciens comptes à identifiant libre -> matricules)
 
 Un administrateur peut aussi le faire depuis l'espace médecin (routes /auth/comptes).
 
@@ -44,7 +49,19 @@ FENETRE_ECHECS = 15 * 60
 LONGUEUR_MIN = 10
 ROLES = ("medecin", "administrateur")
 SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
-FORMAT_IDENTIFIANT = re.compile(r"^[a-z0-9][a-z0-9._-]{2,39}$")
+PREFIXES = {"medecin": "RAD", "administrateur": "ADM"}   # radiologue / administrateur
+FORMAT_MATRICULE = re.compile(r"^(RAD|ADM)-\d{4}$")
+
+
+def normaliser(matricule: str) -> str:
+    return (matricule or "").strip().upper()
+
+
+def prochain_matricule(comptes: dict, role: str) -> str:
+    """Le matricule suivant pour ce rôle : RAD-0001, RAD-0002… ou ADM-0001…"""
+    prefixe = PREFIXES[role]
+    numeros = [int(m[4:]) for m in comptes if FORMAT_MATRICULE.match(m) and m.startswith(prefixe)]
+    return f"{prefixe}-{max(numeros, default=0) + 1:04d}"
 
 _sessions: dict[str, dict] = {}
 _echecs: dict[str, list[float]] = {}
@@ -99,18 +116,18 @@ def _trop_d_echecs(identifiant: str, maintenant: float) -> bool:
 
 
 def ouvrir_session(identifiant: str, mot_de_passe: str) -> tuple[str, dict]:
-    """Vérifie l'identifiant et le mot de passe ; renvoie (jeton, profil) ou lève HTTPException."""
-    identifiant = identifiant.strip().lower()
+    """Vérifie le matricule et le mot de passe ; renvoie (jeton, profil) ou lève HTTPException."""
+    identifiant = normaliser(identifiant)
     maintenant = time.time()
     with _verrou:
         if _trop_d_echecs(identifiant, maintenant):
-            raise HTTPException(429, "Trop d'essais pour cet identifiant : réessayer dans 15 minutes.")
+            raise HTTPException(429, "Trop d'essais pour ce matricule : réessayer dans 15 minutes.")
     compte = lire_comptes().get(identifiant)
     correct = mot_de_passe_valide(mot_de_passe, compte["mot_de_passe"] if compte else _HACHAGE_FICTIF)
     if not (compte and correct and compte.get("actif", True)):
         with _verrou:
             _echecs.setdefault(identifiant, []).append(maintenant)
-        raise HTTPException(401, "Identifiant ou mot de passe incorrect.")
+        raise HTTPException(401, "Matricule ou mot de passe incorrect.")
     jeton = secrets.token_urlsafe(32)
     utilisateur = profil(identifiant, compte)
     with _verrou:
@@ -197,7 +214,7 @@ def verifier():
 # ---------- gestion des comptes depuis l'interface (administrateurs) ----------
 
 class NouveauCompte(BaseModel):
-    identifiant: str
+    """Le matricule n'est pas choisi : il est donné selon le rôle (RAD-… ou ADM-…)."""
     nom: str
     role: str = "medecin"
     mot_de_passe: str
@@ -213,6 +230,7 @@ def _verifier_mot_de_passe(mot_de_passe: str) -> None:
 
 
 def _compte_existant(comptes: dict, identifiant: str) -> dict:
+    identifiant = normaliser(identifiant)
     if identifiant not in comptes:
         raise HTTPException(404, f"Aucun compte {identifiant}.")
     return comptes[identifiant]
@@ -227,25 +245,23 @@ def lister_comptes():
 
 @routeur_auth.post("/comptes", status_code=201, dependencies=[Depends(exiger_administrateur)])
 def creer_compte(nouveau: NouveauCompte):
-    identifiant = nouveau.identifiant.strip().lower()
-    if not FORMAT_IDENTIFIANT.match(identifiant):
-        raise HTTPException(400, "Identifiant : 3 à 40 caractères, lettres minuscules, chiffres, point, tiret ou tiret bas.")
     if nouveau.role not in ROLES:
         raise HTTPException(400, "Rôle inconnu : medecin ou administrateur.")
     if not nouveau.nom.strip():
         raise HTTPException(400, "Le nom affiché est obligatoire.")
     _verifier_mot_de_passe(nouveau.mot_de_passe)
-    comptes = lire_comptes()
-    if identifiant in comptes:
-        raise HTTPException(409, f"Le compte {identifiant} existe déjà.")
-    comptes[identifiant] = {"nom": nouveau.nom.strip(), "role": nouveau.role,
-                            "mot_de_passe": hacher(nouveau.mot_de_passe), "actif": True}
-    ecrire_comptes(comptes)
+    with _verrou:  # deux créations en même temps n'obtiennent pas le même matricule
+        comptes = lire_comptes()
+        identifiant = prochain_matricule(comptes, nouveau.role)
+        comptes[identifiant] = {"nom": nouveau.nom.strip(), "role": nouveau.role,
+                                "mot_de_passe": hacher(nouveau.mot_de_passe), "actif": True}
+        ecrire_comptes(comptes)
     return {"identifiant": identifiant, "nom": nouveau.nom.strip(), "role": nouveau.role, "actif": True}
 
 
 @routeur_auth.post("/comptes/{identifiant}/desactiver")
 def desactiver_compte(identifiant: str, administrateur: dict | None = Depends(exiger_administrateur)):
+    identifiant = normaliser(identifiant)
     if administrateur and administrateur["identifiant"] == identifiant:
         raise HTTPException(400, "Impossible de désactiver son propre compte.")
     comptes = lire_comptes()
@@ -259,6 +275,7 @@ def desactiver_compte(identifiant: str, administrateur: dict | None = Depends(ex
 
 @routeur_auth.post("/comptes/{identifiant}/activer", dependencies=[Depends(exiger_administrateur)])
 def activer_compte(identifiant: str):
+    identifiant = normaliser(identifiant)
     comptes = lire_comptes()
     _compte_existant(comptes, identifiant)["actif"] = True
     ecrire_comptes(comptes)
@@ -270,6 +287,7 @@ def activer_compte(identifiant: str):
 @routeur_auth.post("/comptes/{identifiant}/mot-de-passe", dependencies=[Depends(exiger_administrateur)])
 def changer_mot_de_passe(identifiant: str, nouveau: NouveauMotDePasse):
     """Mot de passe provisoire donné par l'administrateur, à transmettre en personne."""
+    identifiant = normaliser(identifiant)
     _verifier_mot_de_passe(nouveau.mot_de_passe)
     comptes = lire_comptes()
     _compte_existant(comptes, identifiant)["mot_de_passe"] = hacher(nouveau.mot_de_passe)
@@ -296,32 +314,39 @@ def _demander_mot_de_passe() -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.auth", description="Gérer les comptes du personnel médical.")
     actions = parser.add_subparsers(dest="action", required=True)
-    ajouter = actions.add_parser("ajouter", help="créer un compte")
-    ajouter.add_argument("identifiant")
+    ajouter = actions.add_parser("ajouter", help="créer un compte (le matricule est donné selon le rôle)")
     ajouter.add_argument("--nom", required=True, help='nom affiché, par exemple "Dr Ahmed Ali"')
     ajouter.add_argument("--role", choices=ROLES, default="medecin")
+    actions.add_parser("migrer", help="donner un matricule aux anciens comptes à identifiant libre")
     actions.add_parser("liste", help="lister les comptes")
     changer = actions.add_parser("mot-de-passe", help="changer un mot de passe")
-    changer.add_argument("identifiant")
+    changer.add_argument("identifiant", metavar="matricule")
     desactiver = actions.add_parser("desactiver", help="retirer l'accès sans effacer le compte")
-    desactiver.add_argument("identifiant")
+    desactiver.add_argument("identifiant", metavar="matricule")
     args = parser.parse_args(argv)
 
     comptes = lire_comptes()
-    identifiant = getattr(args, "identifiant", "").strip().lower()
+    identifiant = normaliser(getattr(args, "identifiant", ""))
     if args.action == "liste":
         for ident, c in sorted(comptes.items()):
             print(f"{ident:20} {c['role']:15} {'actif' if c.get('actif', True) else 'désactivé':10} {c['nom']}")
         return 0
-    if args.action == "ajouter":
-        if not FORMAT_IDENTIFIANT.match(identifiant):
-            print("Identifiant : 3 à 40 caractères, lettres minuscules, chiffres, point, tiret ou tiret bas.")
-            return 1
-        if identifiant in comptes:
-            print(f"Le compte {identifiant} existe déjà.")
-            return 1
+    if args.action == "migrer":
+        anciens = [i for i in sorted(comptes) if not FORMAT_MATRICULE.match(i)]
+        for ancien in anciens:
+            compte = comptes.pop(ancien)
+            nouveau = prochain_matricule(comptes, compte["role"])
+            comptes[nouveau] = compte
+            print(f"{ancien:20} -> {nouveau}   {compte['nom']}")
+        if not anciens:
+            print("Rien à migrer : tous les comptes ont déjà un matricule.")
+            return 0
+        print("Donner son matricule à chaque personne : il remplace l'ancien identifiant pour se connecter.")
+    elif args.action == "ajouter":
+        identifiant = prochain_matricule(comptes, args.role)
         comptes[identifiant] = {"nom": args.nom.strip(), "role": args.role,
                                 "mot_de_passe": hacher(_demander_mot_de_passe()), "actif": True}
+        print(f"Compte créé. Matricule : {identifiant} (à donner à {args.nom.strip()}).")
     elif identifiant not in comptes:
         print(f"Aucun compte {identifiant}.")
         return 1
