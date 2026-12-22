@@ -16,6 +16,12 @@ ou `modules.torch.yaml` (vrais modèles) : voir [Installation](installation.md).
 | `POST /reload` | Relit le fichier de configuration et recharge tous les modèles, sans redémarrer |
 | `POST /predict` | Reçoit une image, renvoie le type de radio, la réponse, la confiance et la carte de chaleur |
 
+**Connexion.** Sauf `GET /health`, toutes les routes demandent une session (sinon 401), et `POST /reload` est
+réservé aux administrateurs (403 pour un médecin). Les exemples `curl` ci-dessous supposent une session déjà
+ouverte, gardée dans le fichier `session.txt` (`-b session.txt`) : voir
+[Application web, partie « La connexion »](application.md#la-connexion) pour la créer. Les réponses montrées
+sont celles d'une session valide.
+
 **D'où viennent les exemples.** Les réponses ci-dessous sont de **vraies réponses** du code de l'API, obtenues
 avec des **modèles factices** (poids tirés au hasard) et une image générée par le code. Les valeurs
 (confiances, réponses) ne veulent donc rien dire sur le plan médical : seule la **forme** compte.
@@ -101,7 +107,7 @@ reconstruire l'image, voir [Retour en arrière](retour-en-arriere.md).
 maximum. Exemple :
 
 ```bash
-curl -X POST http://localhost:8000/predict -F "file=@radio.png"
+curl -b session.txt -X POST http://localhost:8000/predict -F "file=@radio.png"
 ```
 
 **Réponse quand l'API répond (200, `"status": "ok"`).** Exemple avec un module à une seule réponse (os) :
