@@ -1,4 +1,5 @@
 """API de l'assistant multi-radiographies (démonstration technique, non clinique)."""
+import hashlib
 import io
 import json
 import os
@@ -6,6 +7,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import yaml
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
@@ -16,6 +18,11 @@ from .predictors import build_module, build_router
 CONFIG_PATH = Path(os.environ.get("MODULES_CONFIG", "modules.yaml"))
 LOG_PATH = Path(os.environ.get("PREDICTION_LOG", "logs/predictions.jsonl"))
 MAX_BYTES = 15 * 1024 * 1024
+# Écart-type des pixels, sur une échelle de 0 à 255, en dessous duquel une image est refusée comme
+# « uniforme ou vide ». Ce seuil est VOLONTAIREMENT TRÈS BAS : il ne doit jamais refuser une vraie radio,
+# seulement les images sans aucun contraste.
+# Mesuré sur nos 13 792 images : minimum 7,5 ; une image unie vaut 0 ; mesure limitée à nos jeux de données.
+SEUIL_UNIFORME = 2.0
 
 app = FastAPI(title="Assistant IA multi-radiographies", version="0.1.0")
 
@@ -37,6 +44,32 @@ def log_prediction(record: dict) -> None:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def ecart_type_gris(image: Image.Image) -> float:
+    """Écart-type des pixels en niveaux de gris, de 0 à 255, mesuré AVANT tout prétraitement.
+
+    Pas d'étirement du contraste : un fond uni à peine bruité, enregistré en 16 bits, serait sinon
+    étiré jusqu'à ressembler à du bruit. Une image 16 bits est ramenée à 0-255 selon sa profondeur
+    (255 si elle tient sur 8 bits, 4095 sur 12 bits, 65535 sur 16 bits), sans diviser par son contraste.
+    L'éventuelle transparence est ignorée, comme dans le prétraitement des modèles.
+    """
+    if image.mode.startswith("I") or image.mode == "F":
+        valeurs = np.asarray(image, dtype=np.float64)
+        maximum = max(float(valeurs.max()), 0.0)
+        echelle = 1.0 if image.mode == "F" and maximum <= 1.0 else max(255.0, 2.0 ** np.ceil(np.log2(maximum + 1)) - 1)
+        return float(valeurs.std() / echelle * 255)
+    return float(np.asarray(image.convert("L"), dtype=np.float32).std())
+
+
+def est_uniforme(image: Image.Image) -> bool:
+    """Image noire, blanche, d'un seul gris, ou presque : rien à analyser, le routeur répondrait au hasard."""
+    return ecart_type_gris(image) < SEUIL_UNIFORME
+
+
+def router_version():
+    """Un vrai routeur donne sa version (lue dans son fichier), sinon celle de la configuration."""
+    return getattr(router, "version", cfg["router"].get("version"))
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -46,7 +79,7 @@ def health():
 def list_modules():
     return {
         # Un vrai modèle donne lui-même ses classes et sa version (lues dans son fichier .pt).
-        "router": {"version": getattr(router, "version", cfg["router"].get("version")),
+        "router": {"version": router_version(),
                    "threshold": cfg["router"]["threshold"]},
         "modules": {
             n: {"labels": getattr(modules[n], "labels", c.get("labels")), "threshold": c["threshold"],
@@ -75,13 +108,20 @@ async def predict(file: UploadFile = File(...)):
     except (UnidentifiedImageError, OSError):
         raise HTTPException(400, "Fichier illisible : envoyer une image (png, jpg).")
 
-    t0 = time.perf_counter()
-    radio_type, router_conf = router.predict(image)
     record = {
         "time": datetime.now(timezone.utc).isoformat(),
-        "filename": file.filename,
-        "router_confidence": round(router_conf, 4),
+        # Jamais le nom du fichier : il peut contenir le nom d'un patient. Une empreinte du contenu
+        # suffit pour reconnaître une image envoyée deux fois.
+        "image_hash": hashlib.sha256(data).hexdigest()[:12],
+        "router_version": router_version(),
     }
+    if est_uniforme(image):
+        log_prediction({**record, "status": "uniform_image"})
+        raise HTTPException(400, "Image uniforme ou vide : envoyer une radiographie.")
+
+    t0 = time.perf_counter()
+    radio_type, router_conf = router.predict(image)
+    record["router_confidence"] = round(router_conf, 4)
 
     # Le routeur n'est pas sûr : on refuse de répondre plutôt que de se tromper.
     if router_conf < cfg["router"]["threshold"]:
