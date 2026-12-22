@@ -1,0 +1,2 @@
+# Historique des modèles (pas nécessaire pour l'API ni pour la CI).
+mlflow

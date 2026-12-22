@@ -1,0 +1,65 @@
+# Versions à enregistrer dans MLflow.
+# Les chiffres viennent des rapports (reports/, metrics/) : rien n'est recalculé ici.
+# Pour chaque version, le script note la version que l'API affiche (docs/format-modeles.md) et vérifie que
+# le fichier du Drive est bien celui qui a été évalué (empreinte du rapport).
+# `fichier` = chemin dans le Drive xray-projet (ou dans le dépôt si --modeles n'est pas donné).
+# Ajouter une version = ajouter un bloc, puis relancer le script.
+# alias : "prod" = le modèle servi par l'API (modules.torch.yaml), "secours" = gardé pour revenir en arrière.
+
+versions:
+  - {modele: thorax,  version: v1, rapport: reports/thorax/resume.md,  fichier: models/thorax/model.pt,  taille_image: 224, epoques: 10, alias: prod}
+  - {modele: os,      version: v1, rapport: reports/os/resume.md,      fichier: models/os/model.pt,      taille_image: 224, epoques: 10, alias: prod}
+  - {modele: genou,   version: v1, rapport: reports/genou/resume.md,   fichier: models/genou/model.pt,   taille_image: 224, epoques: 10, alias: prod}
+  - {modele: colonne, version: v1, rapport: reports/colonne/resume.md, fichier: models/colonne/model.pt, taille_image: 224, epoques: 10, alias: prod}
+
+  - modele: dents
+    version: v1
+    rapport: reports/dents/resume.md
+    fichier: models/dents/model.pt
+    taille_image: 224
+    epoques: 10
+    alias: secours
+    limites: >-
+      En dessous de la baseline sur le test (F1 0.330 contre 0.385, baseline = toujours « oui »).
+      Gardée seulement en secours.
+  - modele: dents
+    version: v2
+    rapport: reports/dents_v2/resume.md
+    fichier: models_v2/dents/model.pt
+    taille_image: 448x224
+    epoques: 40
+    limites: >-
+      Seuils choisis sur la validation (34 radios, aucune dent fracturée). Égale à la baseline hors pli
+      (0.379 contre 0.378). La validation ne montrait pas de gain sur la v1 (0.526 contre 0.507).
+  - modele: dents
+    version: v2-seuils-cv
+    rapport: reports/dents_cv/resume.md
+    fichier: seuils_cv/dents/model.pt
+    taille_image: 448x224
+    epoques: 40
+    origine_seuils: validation croisée, 5 plis de data/plis.csv
+    alias: prod
+    limites: >-
+      Modèle retenu : seule version au-dessus de la baseline sur le test (0.560 contre 0.385) et hors pli
+      (0.466 contre 0.378). Reste faible : la carie n'est pas apprise (seuil 0.07). Le test des dents a servi
+      trois fois, et plusieurs classes ont très peu d'exemples (1 seule dent fracturée dans le test).
+
+  - modele: routeur
+    version: v1
+    metriques: metrics/router_metrics.json
+    fichier: models/router.pt
+    taille_image: 224
+    empreinte_decoupage: 5947341ff4dc
+    empreinte_modele: bf90afe0        # mesurée par l'API (docs/retour-en-arriere.md)
+    alias: secours
+  - modele: routeur
+    version: v2
+    metriques: metrics/router_v2_metrics.json
+    fichier: models/router_v2.pt
+    taille_image: 224
+    empreinte_decoupage: 5947341ff4dc
+    empreinte_modele: 0dde6280        # mesurée par l'API (docs/retour-en-arriere.md)
+    alias: prod
+    limites: >-
+      Ajoute la classe « autre » (radios hors sujet). Le F1 de 1,0 peut venir de la source unique de chaque type :
+      le routeur peut reconnaître la source plutôt que la partie du corps.
