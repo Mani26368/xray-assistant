@@ -43,6 +43,10 @@ Ce que le projet ne garantit pas, et pourquoi.
   appareil, un format). Le routeur risque d'apprendre à reconnaître la source plutôt que la
   partie du corps. Pour le limiter, toutes les images passent en niveaux de gris et à la même
   taille avant l'entraînement. Le test, issu des mêmes sources, ne peut pas le révéler.
+- **Le F1 de 1,0 du routeur est donc à prendre avec prudence.** Chaque type de radio vient d'une seule
+  source, et le test vient des mêmes sources : un routeur qui reconnaîtrait l'hôpital ou l'appareil
+  plutôt que la partie du corps obtiendrait aussi 1,0. Seul un test sur des radios d'autres sources
+  (un autre hôpital, un autre appareil) pourrait montrer s'il reconnaît vraiment la partie du corps.
 - **Le refus des images hors sujet est partiel.** Le routeur v2 refuse 149 images médicales
   « autre » sur 150 (scanner, échographie, fond de l'œil), le bruit et les captures d'écran testés.
   Mais les images unies (toute noire, toute blanche, grise) passent encore, et une photo de
