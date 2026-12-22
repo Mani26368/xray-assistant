@@ -81,7 +81,7 @@ Puis ouvrir :
 | `POST /auth/connexion`, `POST /auth/deconnexion`, `GET /auth/moi` | Connexion du personnel médical (voir [Application web](application.md)) |
 
 Sauf `/health`, les routes demandent une connexion ; `/reload` est réservé aux administrateurs.
-Créer un compte d'abord : `python -m app.auth ajouter dr.ahmed --nom "Dr Ahmed Ali"`.
+Créer un compte d'abord : `python -m app.auth ajouter --nom "Dr Ahmed Ali"` (la commande affiche son matricule, par exemple `RAD-0001`).
 
 **La carte de chaleur** (Grad-CAM) montre où le modèle a regardé. Elle ne prouve pas la cause du
 diagnostic. Démonstration technique, non clinique.

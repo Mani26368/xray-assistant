@@ -13,14 +13,20 @@ Le mot de passe est demandé au clavier, jamais écrit dans une commande ; 10 ca
 
 ```bash
 # Avec Docker (lancer d'abord docker compose up -d, l'API doit tourner) :
-docker compose exec api python -m app.auth ajouter admin --nom "Administrateur du service" --role administrateur
+docker compose exec api python -m app.auth ajouter --nom "Administrateur du service" --role administrateur
 
 # Sans Docker, depuis la racine du dépôt :
-python -m app.auth ajouter admin --nom "Administrateur du service" --role administrateur
+python -m app.auth ajouter --nom "Administrateur du service" --role administrateur
 ```
 
-Ensuite, cet administrateur se connecte sur http://localhost:8080 et crée les comptes des médecins
-depuis l'onglet **Comptes** de l'espace de lecture (ou en ligne de commande, avec `--role medecin`).
+La commande affiche le **matricule** du compte : on se connecte avec ce matricule et le mot de passe.
+Les matricules sont donnés automatiquement selon le rôle : `ADM-0001`, `ADM-0002`… pour les
+administrateurs, `RAD-0001`, `RAD-0002`… pour les radiologues. Ensuite, l'administrateur se connecte sur
+http://localhost:8080 et crée les comptes des radiologues depuis l'onglet **Comptes** (ou en ligne de
+commande, avec `--role medecin`).
+
+Anciens comptes à identifiant libre (avant les matricules) : `python -m app.auth migrer` leur donne un
+matricule et affiche la correspondance, à communiquer à chaque personne.
 Les comptes sont écrits dans `comptes/comptes.json`, qui n'est jamais mis dans Git.
 Vérifier : `python -m app.auth liste` (ou `docker compose exec api python -m app.auth liste`).
 
@@ -68,21 +74,30 @@ autres pages demandent une session valide (sinon retour à la connexion).
 | --- | --- | --- |
 | `index.html` (adresse `/`) | Public | Connexion : formulaire sur une radiographie en fond, sans en-tête |
 | `accueil.html` | Connecté | Accueil du service : bonjour, l'examen en quatre temps, activité du jour, mes dernières analyses, modèles en service, bonnes pratiques. On entre dans l'espace de lecture par « Nouvelle analyse » ou « Historique » |
-| `espace.html` | Connecté | Espace de lecture, sans en-tête (bouton « Retour à l'accueil ») : analyser une radio, diagnostic, analyse par lot (CSV), historique, surveillance, modèles, versions, comptes |
+| `espace.html` | Connecté | Espace de lecture, sans en-tête (bouton « Retour à l'accueil »). Pour tous : analyser une radio, diagnostic, analyse par lot (CSV), historique, suivi de qualité. Groupe « Administration », pour les administrateurs seulement : surveillance technique, modèles et versions (retour arrière), comptes |
 | `a-propos.html` | Connecté | Le projet, l'équipe, les outils, les données et la confidentialité, les crédits des images |
 | `connexion.html` | Public | Ancienne adresse : renvoie vers `/` |
 | `404.html` | Public | Adresse inconnue |
 
-Le parcours d'un examen, dans l'espace de lecture :
+Le **suivi de qualité** est fait pour le médecin, en mots simples, sur ses propres analyses des 30 derniers
+jours : son taux d'accord avec l'IA (en tout et par type de radio), ses radios à vérifier (sous le seuil ou
+refusées) avec son avis, son activité des 14 derniers jours, et des alertes en clair (moins de 80 % d'accord
+sur au moins 5 avis ; plus de 30 % de radios à vérifier sur la semaine). Les chiffres techniques (temps de
+réponse, confiance du routeur, comparaison 7 jours / 30 jours) restent dans la surveillance technique.
 
-1. **Analyser une radio** : le médecin dépose l'image ; l'IA l'analyse aussitôt. Il travaille sur l'image
-   (zoom, contraste, luminosité, inversion, carte Grad-CAM et son opacité, comparaison).
-2. **Passer au diagnostic** : la page reprend l'image telle qu'il l'a réglée. Il saisit le n° de la radio
-   (le n° d'analyse est proposé), le nom du patient, son ID et son n° de sécurité sociale ; il relit le
-   résultat de l'IA (type, résultat, confiance et seuil, probabilités, version) ; il confirme ou corrige,
-   et écrit sa conclusion.
-3. **Télécharger le rapport (PDF)** : le PDF est fabriqué dans le navigateur (`assets/js/rapport-pdf.js`,
-   sans bibliothèque) avec l'image réglée, l'identité, le résultat de l'IA, la décision et la conclusion.
+Le parcours d'un examen, dans l'espace de lecture, en cinq étapes (un repère en haut de page les montre) :
+
+1. **Déposer l'image** : le médecin choisit la radio ; un aperçu montre le fichier, sa taille et ses dimensions.
+2. **Analyser** : il clique sur « Analyser la radiographie » ; l'image part à l'API.
+3. **Lire l'image** : il travaille sur l'image (zoom, contraste, luminosité, inversion, carte Grad-CAM et
+   son opacité, comparaison), avec la lecture de l'IA à côté, puis clique sur « Passer au diagnostic ».
+4. **Diagnostic** : la page reprend l'image telle qu'il l'a réglée. Il saisit le n° de la radio (le n° d'analyse
+   est proposé), le nom du patient, son ID et son n° de sécurité sociale ; il relit le résultat de l'IA (type,
+   résultat, confiance et seuil, probabilités, version) ; il confirme ou corrige, écrit sa conclusion, puis
+   clique sur « Valider et passer au rapport ».
+5. **Rapport** : un résumé à relire, puis « Télécharger le rapport (PDF) ». Le PDF est fabriqué dans le
+   navigateur (`assets/js/rapport-pdf.js`, sans bibliothèque) avec l'image réglée, l'identité, le résultat
+   de l'IA, la décision et la conclusion. « Modifier le diagnostic » ramène à l'étape 4.
 
 L'identité du patient et le commentaire ne sont jamais envoyés au serveur ni écrits dans le journal : ils
 restent dans la page et dans le PDF. Seul l'avis (d'accord, ou la bonne réponse) peut être transmis à
@@ -163,15 +178,15 @@ Gérer les comptes :
 
 ```bash
 python -m app.auth liste
-python -m app.auth mot-de-passe dr.ahmed
-python -m app.auth desactiver dr.ahmed
+python -m app.auth mot-de-passe RAD-0001
+python -m app.auth desactiver RAD-0001
 ```
 
 Appeler l'API en ligne de commande (par exemple pour la démonstration du retour en arrière) :
 
 ```bash
 curl -c session.txt -X POST http://localhost:8000/auth/connexion \
-     -H "Content-Type: application/json" -d '{"identifiant": "admin", "mot_de_passe": "..."}'
+     -H "Content-Type: application/json" -d '{"identifiant": "ADM-0001", "mot_de_passe": "..."}'
 curl -b session.txt -X POST http://localhost:8000/reload
 rm session.txt
 ```
@@ -182,7 +197,7 @@ Limites de cette connexion :
 - En local, le site est en HTTP. Derrière HTTPS, mettre `COOKIE_SECURE=1` pour l'API.
 - `AUTH_REQUISE=0` coupe la connexion. Cette variable ne sert qu'aux tests (`tests/conftest.py`) :
   ne jamais la mettre en démonstration. Si elle est mise, l'API l'écrit en avertissement au démarrage.
-- Le blocage après 5 échecs est compté par identifiant, pas par adresse : suffisant pour la démonstration.
+- Le blocage après 5 échecs est compté par matricule, pas par adresse : suffisant pour la démonstration.
 - `POST /retours` relit tout le journal pour retrouver la prédiction : à revoir si le journal devient très gros.
 
 ## Comment c'est branché

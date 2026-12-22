@@ -3,7 +3,7 @@
 
 const NOMS_TYPES = { thorax: "Thorax", os: "Os", genou: "Genou", colonne: "Colonne", dents: "Dents" };
 const pct = (x) => (x == null ? "–" : `${Math.round(x * 100)} %`);
-const libelle = (l) => (Array.isArray(l) ? (l.length ? l.join(", ") : "aucune anomalie") : (l ?? "–"));
+const texte = (l) => (Array.isArray(l) ? (l.length ? l.map(libelle).join(", ") : "aucun problème") : libelle(l));
 
 async function lireLignesJournal() {
   const r = await fetch(`${API}/journal`, { credentials: "same-origin", cache: "no-store" });
@@ -22,8 +22,8 @@ async function chargerModeles() {
     for (const carte of document.querySelectorAll("#cartes-modeles [data-type]")) {
       const c = m.modules?.[carte.dataset.type];
       if (!c) continue;
-      carte.querySelector("[data-version]").textContent = `${c.version ?? "version ?"} · seuil ${pct(c.threshold)}`;
-      carte.querySelector("[data-classes]").textContent = (c.labels ?? []).join(" · ");
+      carte.querySelector("[data-version]").textContent = "en service";
+      carte.querySelector("[data-classes]").textContent = (c.labels ?? []).map(libelle).join(" · ");
     }
   } catch {
     /* API injoignable : les cartes gardent leur texte par défaut */
@@ -50,10 +50,10 @@ function activiteDuJour(journal, session) {
   const corps = $("table-miennes").tBodies[0];
   corps.replaceChildren(...(dernieres.length ? dernieres.map((l) => el("tr", {},
     el("td", { class: "tabulaire", text: new Date(l.time).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }),
-    el("td", { text: NOMS_TYPES[l.radio_type] ?? "–" }),
-    el("td", {}, l.status === "ok" ? libelle(l.label) : el("span", { class: "etiquette refus", text: l.status === "uniform_image" ? "Image uniforme" : "Type inconnu" }),
+    el("td", { text: NOMS_TYPES[l.radio_type] ?? (l.status === "uniform_image" ? "Image vide" : "Non reconnu") }),
+    el("td", {}, l.status === "ok" ? texte(l.label) : el("span", { class: "etiquette refus", text: l.status === "uniform_image" ? "Image uniforme" : "Type non reconnu" }),
       l.uncertain ? el("span", { class: "etiquette incertain", text: "à vérifier" }) : null),
-    el("td", { class: "nombre", text: pct(l.confidence) }),
+    el("td", { class: "nombre", text: l.status === "ok" ? pct(l.confidence) : "Sans objet" }),
   )) : [el("tr", {}, el("td", { colspan: "4", class: "discret", text: "Aucune analyse à votre nom pour l'instant. Commencez par « Nouvelle analyse »." }))]));
 }
 

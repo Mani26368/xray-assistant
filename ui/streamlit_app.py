@@ -15,7 +15,7 @@ if "api" not in st.session_state:
     st.session_state.api = requests.Session()
 with st.sidebar:
     st.subheader("Connexion")
-    identifiant = st.text_input("Identifiant")
+    identifiant = st.text_input("Matricule (RAD-… ou ADM-…)")
     mot_de_passe = st.text_input("Mot de passe", type="password")
     if st.button("Se connecter"):
         try:

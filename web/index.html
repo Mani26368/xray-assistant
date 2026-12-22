@@ -28,9 +28,9 @@
 
     <form id="formulaire-connexion" novalidate>
       <div class="champ">
-        <label for="identifiant">Identifiant</label>
+        <label for="identifiant">Matricule</label>
         <div class="champ-icone"><svg class="icone-champ" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
-          <input id="identifiant" name="identifiant" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          <input id="identifiant" name="identifiant" type="text" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="RAD-0001 ou ADM-0001" maxlength="8" required>
         </div>
       </div>
       <div class="champ">
@@ -49,7 +49,8 @@
         <li>Chaque analyse est enregistrée à votre nom, sans l'image.</li>
         <li>La session se ferme après 8 heures.</li>
         <li>Après 5 essais manqués, l'identifiant est bloqué 15 minutes.</li>
-        <li>Pas de compte ou mot de passe oublié : s'adresser à l'administrateur du service.</li>
+        <li>Le matricule commence par RAD pour un radiologue, ADM pour un administrateur.</li>
+        <li>Pas de compte, matricule perdu ou mot de passe oublié : s'adresser à l'administrateur du service.</li>
       </ul>
     </details>
   </section>

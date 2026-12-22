@@ -16,7 +16,7 @@
       <div>
         <p class="mono accueil-date" id="date-du-jour">Service de radiologie</p>
         <h1 id="bonjour">Bonjour.</h1>
-        <p class="accueil-chapeau">Déposez une radiographie, travaillez sur l'image, puis rédigez le diagnostic et téléchargez le rapport du patient.</p>
+        <p class="accueil-chapeau">Déposez une radiographie, lancez l'analyse, lisez l'image, rédigez le diagnostic, puis téléchargez le rapport du patient.</p>
         <div class="actions">
           <a class="bouton" href="/espace.html#analyser">Nouvelle analyse</a>
           <a class="bouton secondaire" href="/espace.html#historique">Historique</a>
@@ -29,13 +29,14 @@
     <div class="conteneur">
       <div class="section-tete">
         <span class="surtitre">Le travail du médecin</span>
-        <h2 id="titre-parcours-examen">Un examen en quatre temps.</h2>
+        <h2 id="titre-parcours-examen">Un examen en cinq étapes.</h2>
       </div>
       <ol class="etapes-examen">
-        <li><span class="noeud mono" aria-hidden="true">1</span><div><h3>Déposer</h3><p>Une radio PNG ou JPG. L'IA l'analyse aussitôt.</p></div></li>
-        <li><span class="noeud mono" aria-hidden="true">2</span><div><h3>Travailler l'image</h3><p>Zoom, contraste, inversion, carte Grad-CAM.</p></div></li>
-        <li><span class="noeud mono" aria-hidden="true">3</span><div><h3>Diagnostic</h3><p>Identité du patient, résultat de l'IA, décision et commentaire.</p></div></li>
-        <li><span class="noeud mono" aria-hidden="true">4</span><div><h3>Rapport</h3><p>Un PDF avec l'image telle que vous l'avez réglée.</p></div></li>
+        <li><span class="noeud mono" aria-hidden="true">1</span><div><h3>Déposer</h3><p>Une radio PNG ou JPG. Vous vérifiez l'aperçu.</p></div></li>
+        <li><span class="noeud mono" aria-hidden="true">2</span><div><h3>Analyser</h3><p>L'IA reconnaît le type de radio et donne sa lecture.</p></div></li>
+        <li><span class="noeud mono" aria-hidden="true">3</span><div><h3>Lire l'image</h3><p>Zoom, contraste, inversion, carte Grad-CAM.</p></div></li>
+        <li><span class="noeud mono" aria-hidden="true">4</span><div><h3>Diagnostic</h3><p>Identité du patient, résultat de l'IA, votre décision.</p></div></li>
+        <li><span class="noeud mono" aria-hidden="true">5</span><div><h3>Rapport</h3><p>Relire le résumé, puis télécharger le PDF.</p></div></li>
       </ol>
     </div>
   </section>
@@ -69,11 +70,11 @@
         <p>Le routeur choisit le modèle. Chaque modèle a ses réponses possibles et son propre seuil : en dessous, son résultat est marqué « à vérifier ».</p>
       </div>
       <div class="modules modules-internes" id="cartes-modeles">
-        <article class="module" data-type="thorax"><div class="module-image" data-cadre-radio><img data-radio="thorax" alt="Radiographie du thorax, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Thorax</h3><span class="mono" data-version>–</span></div><p class="module-classes" data-classes></p></article>
-        <article class="module" data-type="os"><div class="module-image" data-cadre-radio><img data-radio="os" alt="Radiographie d'un os, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Os</h3><span class="mono" data-version>–</span></div><p class="module-classes" data-classes></p></article>
-        <article class="module" data-type="genou"><div class="module-image" data-cadre-radio><img data-radio="genou" alt="Radiographie du genou, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Genou</h3><span class="mono" data-version>–</span></div><p class="module-classes" data-classes></p></article>
-        <article class="module" data-type="colonne"><div class="module-image" data-cadre-radio><img data-radio="colonne" alt="Radiographie de la colonne, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Colonne</h3><span class="mono" data-version>–</span></div><p class="module-classes" data-classes></p></article>
-        <article class="module" data-type="dents"><div class="module-image" data-cadre-radio><img data-radio="dents" alt="Radiographie dentaire panoramique, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Dents</h3><span class="mono" data-version>–</span></div><p class="module-classes" data-classes></p></article>
+        <article class="module" data-type="thorax"><div class="module-image" data-cadre-radio><img data-radio="thorax" alt="Radiographie du thorax, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Thorax</h3><span class="mono" data-version>en service</span></div><p class="module-classes" data-classes></p></article>
+        <article class="module" data-type="os"><div class="module-image" data-cadre-radio><img data-radio="os" alt="Radiographie d'un os, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Os</h3><span class="mono" data-version>en service</span></div><p class="module-classes" data-classes></p></article>
+        <article class="module" data-type="genou"><div class="module-image" data-cadre-radio><img data-radio="genou" alt="Radiographie du genou, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Genou</h3><span class="mono" data-version>en service</span></div><p class="module-classes" data-classes></p></article>
+        <article class="module" data-type="colonne"><div class="module-image" data-cadre-radio><img data-radio="colonne" alt="Radiographie de la colonne, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Colonne</h3><span class="mono" data-version>en service</span></div><p class="module-classes" data-classes></p></article>
+        <article class="module" data-type="dents"><div class="module-image" data-cadre-radio><img data-radio="dents" alt="Radiographie dentaire panoramique, image de test"><span class="sans-image">Image non installée</span></div><div class="module-pied"><h3>Dents</h3><span class="mono" data-version>en service</span></div><p class="module-classes" data-classes></p></article>
         <article class="module module-inconnu"><div class="module-image"><span class="inconnu-texte mono">TYPE INCONNU<br>sous le seuil du routeur</span></div><div class="module-pied"><h3>Autre radio</h3><span class="mono">refus</span></div><p class="module-classes">Crâne, bassin, abdomen… : l'assistant refuse plutôt que de deviner.</p></article>
       </div>
     </div>

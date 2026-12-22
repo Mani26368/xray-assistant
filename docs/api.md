@@ -299,4 +299,7 @@ journal, écrites avant ce changement, peuvent encore contenir `filename`.
   (un fichier de modèle a disparu), la configuration actuelle est remise et l'API répond 409.
 - `GET /auth/comptes`, `POST /auth/comptes`, `POST /auth/comptes/{id}/desactiver`, `/activer`, `/mot-de-passe`
   (administrateurs) : gestion des comptes depuis l'interface. Un administrateur ne peut pas se désactiver lui-même.
+  Le matricule n'est pas choisi : `POST /auth/comptes` reçoit `{"nom", "role", "mot_de_passe"}` et renvoie le matricule
+  donné selon le rôle (`RAD-0001`… pour un radiologue, `ADM-0001`… pour un administrateur). On se connecte avec
+  `{"identifiant": "<matricule>", "mot_de_passe": "..."}` ; le matricule est accepté en minuscules.
 

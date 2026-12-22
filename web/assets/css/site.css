@@ -1198,3 +1198,83 @@ body[data-page="espace"] .barre-laterale { top: 0; height: 100vh; }
 .retour-accueil .fleche-retour { width: 16px; height: 16px; transform: rotate(180deg); }
 .diagnostic-image { top: 24px; }
 @media (max-width: 900px) { body[data-page="espace"] .barre-laterale { height: auto; } }
+
+/* espace : groupe Administration, suivi de qualité, modèles et versions sur une page */
+.menu-groupe { display: block; margin: 14px 12px 4px; padding-top: 12px; border-top: 1px solid var(--trait); color: #8fa0bb; font: 600 0.72rem var(--texte); letter-spacing: 0.06em; text-transform: uppercase; }
+.menu-groupe[hidden] { display: none; }
+.tuiles-quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.repartition-ligne.ligne-accord { grid-template-columns: 80px minmax(0, 1fr) 48px 58px; }
+.ligne-accord .nb-avis { text-align: right; font-size: 0.78rem; }
+.sous-titre-vue { margin-top: 36px; }
+.sous-titre-vue h2 { font-size: 1.35rem; }
+#vue-qualite .panneau-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+@media (max-width: 900px) { .tuiles-quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* v20 : matricules, colonnes techniques cachées pour les radiologues, finitions */
+#identifiant { text-transform: uppercase; letter-spacing: 0.04em; }
+#identifiant::placeholder { text-transform: none; letter-spacing: 0; color: #6b7a93; }
+.matricule { font-family: var(--mono); letter-spacing: 0.04em; }
+#message-compte { margin-bottom: 16px; }
+body.role-medecin .etat-systeme,
+body.role-medecin #table-historique th:nth-child(2), body.role-medecin #table-historique td:nth-child(2),
+body.role-medecin #table-historique th:nth-child(3), body.role-medecin #table-historique td:nth-child(3),
+body.role-medecin #table-historique th:nth-child(8), body.role-medecin #table-historique td:nth-child(8),
+body.role-medecin #table-historique th:nth-child(9), body.role-medecin #table-historique td:nth-child(9),
+body.role-medecin #table-lot th:nth-child(6), body.role-medecin #table-lot td:nth-child(6),
+body.role-medecin #table-lot th:nth-child(7), body.role-medecin #table-lot td:nth-child(7),
+body.role-medecin .filtre-medecin { display: none; }
+.utilisateur strong { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+#graphique-activite svg { max-height: 240px; width: 100%; }
+.graphe svg { max-height: 300px; }
+
+/* parcours d'un examen : repère d'étapes, aperçu avant analyse, page Rapport */
+.etapes-parcours { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.etapes-parcours li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--trait); background: rgba(19, 30, 49, 0.6); color: var(--ardoise); font-size: 0.86rem; font-weight: 500; }
+.etapes-parcours li span { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-content: center; font: 600 0.76rem var(--mono); border: 1.5px solid var(--trait-fort); color: var(--ardoise); }
+.etapes-parcours li.fait { color: var(--encre); }
+.etapes-parcours li.fait span { background: var(--ciel); border-color: var(--bleu); color: var(--bleu-clair); }
+.etapes-parcours li[aria-current="step"] { color: var(--encre); border-color: var(--bleu); background: var(--ciel); font-weight: 600; }
+.etapes-parcours li[aria-current="step"] span { background: var(--bleu); border-color: var(--bleu); color: var(--sur-accent); }
+.apercu-avant-analyse { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 28px; align-items: center; }
+.apercu-radio { margin: 0; background: var(--visionneuse); border: 1px solid var(--trait-fort); border-radius: 12px; aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; }
+.apercu-radio img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.infos-apercu h2 { font-size: 1.3rem; margin-bottom: 14px; }
+.infos-apercu .lignes-cr { margin-bottom: 14px; }
+.infos-apercu .lignes-cr dd { overflow-wrap: anywhere; text-align: right; }
+.infos-apercu .actions-ligne { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.grille-rapport { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
+.resume-rapport h2 { font-size: 1.1rem; margin-bottom: 14px; }
+.resume-rapport h3 { font-size: 0.95rem; margin: 20px 0 8px; color: var(--ardoise); font-weight: 600; }
+.resume-rapport .lignes-cr dd { text-align: right; overflow-wrap: anywhere; }
+#rapport-conclusion { margin: 0; white-space: pre-wrap; line-height: 1.6; }
+.actions-rapport { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+@media (max-width: 1100px) {
+  .etapes-parcours { grid-template-columns: repeat(5, auto); overflow-x: auto; }
+  .apercu-avant-analyse, .grille-rapport { grid-template-columns: minmax(0, 1fr); }
+}
+body.theme-clair .etapes-parcours li { background: #fff; }
+.infos-apercu { display: block; }
+.etapes-examen { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1080px) { .etapes-examen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .etapes-examen { grid-template-columns: minmax(0, 1fr); } }
+
+/* barre latérale : réglages en bas ; suivi de qualité aéré */
+.reglages-espace { margin-top: auto; }
+.etat-systeme { margin-top: 0; }
+#vue-qualite > * + * { margin-top: 24px; }
+#vue-qualite .graphiques { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 0; }
+#vue-qualite .tuiles { gap: 20px; margin-bottom: 0; }
+#vue-qualite .panneau { padding: 24px 26px; }
+#vue-qualite .alertes { margin-bottom: 0; }
+.detail-tuile { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--trait); color: #8fa0bb; font-size: 0.8rem; }
+.aide-panneau { margin: -4px 0 16px; font-size: 0.84rem; }
+.erreurs-frequentes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.erreurs-frequentes li { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--trait); border-radius: 10px; background: var(--papier); font-size: 0.9rem; }
+.erreurs-frequentes li.vide-erreurs { display: block; color: var(--ardoise); }
+.type-erreur { color: var(--ardoise); font-size: 0.82rem; }
+.paire-erreur { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.paire-erreur .ia { color: var(--ardoise); text-decoration: line-through; text-decoration-color: rgba(255, 154, 145, 0.6); }
+.fleche-erreur { color: var(--bleu); }
+.nb-erreur { font: 600 0.8rem var(--mono); color: var(--ambre); background: var(--ambre-fond); padding: 3px 8px; border-radius: 999px; }
+@media (max-width: 1000px) { #vue-qualite .graphiques { grid-template-columns: minmax(0, 1fr); } }
+#types-analyses .repartition-ligne { grid-template-columns: 80px minmax(0, 1fr) 40px 110px; }

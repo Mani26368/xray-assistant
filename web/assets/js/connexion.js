@@ -42,10 +42,11 @@ $("afficher-mdp").addEventListener("click", (evenement) => {
 $("formulaire-connexion").addEventListener("submit", async (evenement) => {
   evenement.preventDefault();
   afficher("message-erreur", "");
-  const identifiant = $("identifiant").value.trim();
+  afficher("message-info", "");  // un seul message à la fois
+  const identifiant = $("identifiant").value.trim().toUpperCase();
   const motDePasse = $("mot-de-passe").value;
   if (!identifiant || !motDePasse) {
-    afficher("message-erreur", "Saisir l'identifiant et le mot de passe.");
+    afficher("message-erreur", "Saisir le matricule et le mot de passe.");
     (identifiant ? $("mot-de-passe") : $("identifiant")).focus();
     return;
   }

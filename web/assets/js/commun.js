@@ -77,7 +77,18 @@ function initiales(nom) {
   return ((mots[0]?.[0] ?? "") + (mots[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-const NOM_ROLE = { medecin: "Médecin", administrateur: "Administrateur" };
+const NOM_ROLE = { medecin: "Radiologue", administrateur: "Administrateur" };
+
+/* Réponses des modèles, écrites pour un médecin (les codes internes restent dans l'API et le journal). */
+const LIBELLES = {
+  normal: "normal", tuberculose: "tuberculose",
+  fracture: "fracture", pas_de_fracture: "pas de fracture",
+  kl_0_1: "KL 0-1 (pas ou peu d'arthrose)", kl_2: "KL 2 (arthrose débutante)", kl_3_4: "KL 3-4 (arthrose avancée)",
+  spondylolisthesis: "spondylolisthésis", scoliose: "scoliose",
+  carie: "carie", incluse: "dent incluse", infection: "infection", fracturee: "dent fracturée",
+  couronne_racine_detruite: "couronne ou racine détruite", saine: "aucun problème",
+};
+const libelle = (code) => LIBELLES[code] ?? String(code ?? "").replaceAll("_", " ");
 
 /* ---------- en-tête (pages internes : il faut être connecté) ---------- */
 
