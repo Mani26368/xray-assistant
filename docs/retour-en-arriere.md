@@ -21,12 +21,13 @@ avant de la remplacer.
 `/modules` demande une session : sans connexion, ils répondent 401, et 403 pour un médecin. Le premier
 compte se crée comme dans [Application web](application.md#lancer) ; la connexion est décrite dans
 [Application web, partie « La connexion »](application.md#la-connexion). En ligne de commande, la session
-est gardée dans un fichier de cookie (le mot de passe est celui du compte, à ne jamais écrire dans un
-fichier du dépôt) :
+est gardée dans un fichier de cookie. Le champ envoyé s'appelle `identifiant` mais il contient le
+**matricule** du compte administrateur (`ADM-0001`, en majuscules ou en minuscules) ; remplacer `...` par son
+mot de passe, qui ne doit jamais être écrit dans un fichier du dépôt :
 
 ```bash
 curl -c session.txt -X POST http://localhost:8000/auth/connexion \
-     -H "Content-Type: application/json" -d '{"identifiant": "admin", "mot_de_passe": "..."}'
+     -H "Content-Type: application/json" -d '{"identifiant": "ADM-0001", "mot_de_passe": "..."}'
 ```
 
 Les commandes ci-dessous utilisent ce cookie (`-b session.txt`). Supprimer ce fichier à la fin : `rm session.txt`.
