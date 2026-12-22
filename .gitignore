@@ -27,6 +27,11 @@ models_v2/
 reprise_v2/
 reports_v2/**/*.png
 
+# MLflow : historique local, jamais dans Git
+mlflow.db
+mlruns/
+mlartifacts/
+
 # Comptes du personnel médical (hachages des mots de passe) : jamais dans Git
 comptes/
 

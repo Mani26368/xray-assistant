@@ -21,7 +21,7 @@ jobs:
           pip install -r requirements-dev.txt ruff
 
       - name: Ruff
-        run: ruff check --select E9,F app ui tests training
+        run: ruff check --select E9,F app ui tests training mlops
 
       - name: Tests
         run: pytest -q
