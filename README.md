@@ -55,6 +55,9 @@ Installation sans Docker et tests : voir [Installation](docs/installation.md).
 | [Le pipeline](docs/pipeline.md) | DVC : inventaire, découpage sans fuite, jeu du routeur |
 | [Le routeur](docs/routeur.md) | Le modèle qui reconnaît le type de radio : méthode, résultats, limites |
 | [Les modèles spécialisés](docs/modeles.md) | Préparer les images, entraîner et évaluer un modèle par type |
+| [L'API](docs/api.md) | Les routes, des exemples de réponses, les images refusées et le journal |
+| [Le format des modèles](docs/format-modeles.md) | Ce que contient un fichier `model.pt`, et comment la version est calculée |
+| [Changer de version](docs/retour-en-arriere.md) | Passer d'une version de modèle à l'autre, ou revenir en arrière, sans reconstruire |
 | [Limites](docs/limites.md) | Ce que le projet ne garantit pas |
 | [Contribuer](CONTRIBUTING.md) | Règles de travail, organisation du dépôt, vérifications automatiques |
 
