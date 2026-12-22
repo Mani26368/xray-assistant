@@ -1,0 +1,124 @@
+name: Publier les images
+
+# Publie les images Docker de l'API et du site sur ghcr.io, seulement pour une version :
+# une étiquette Git de la forme v1.2.3 (l'étiquette se crée à la main, après la fusion), ou à la demande
+# depuis une telle étiquette (Actions, « Run workflow », en choisissant l'étiquette).
+# Aucun modèle, aucune radio, aucune donnée : l'image de l'API ne contient que le code et les configurations,
+# l'image du site seulement ses pages. Les modèles se copient à part sur le serveur (docs/deploiement.md).
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write          # écrire sur ghcr.io avec le GITHUB_TOKEN du dépôt
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - nom: api
+            image: ghcr.io/mani26368/xray-assistant-api
+            contexte: .
+            fichier: Dockerfile
+            arguments: REQUIREMENTS=requirements-api-torch.txt
+            description: "API de l'assistant multi-radiographies (PyTorch CPU, sans modèle). Démonstration technique, non clinique."
+          - nom: web
+            image: ghcr.io/mani26368/xray-assistant-web
+            contexte: web
+            fichier: web/Dockerfile
+            arguments: ""
+            description: "Site de l'assistant multi-radiographies (nginx, sans radio). Démonstration technique, non clinique."
+    steps:
+      - name: Vérifier que c'est bien une version
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "Ce workflow publie une version : le lancer depuis une étiquette (par exemple v1.0.0), pas depuis une branche."
+            exit 1
+          fi
+          if ! echo "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Étiquette « $GITHUB_REF_NAME » refusée : la forme attendue est v1.2.3."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Pas de radio, de modèle ni de donnée dans le contexte de construction
+        run: |
+          test ! -e web/assets/radios                                  # absent du dépôt propre
+          git check-ignore -q web/assets/radios/exemple.jpg            # et ignoré par Git
+          test -z "$(git ls-files web/assets/radios)"
+          interdits=$(
+            git ls-files | grep -E '^(data|data_v2|models|models_v2)/' | grep -v '\.gitkeep$'
+            git ls-files | grep -v '^docs/' | grep -iE '\.(dcm|png|jpg|jpeg|tif|tiff|bmp|nii|zip|pt|pth|onnx)$'
+          ) || true
+          if [ -n "$interdits" ]; then
+            echo "Fichiers interdits dans le dépôt :"
+            echo "$interdits"
+            exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construire l'image sans la publier, pour contrôler son contenu
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexte }}
+          file: ${{ matrix.fichier }}
+          build-args: ${{ matrix.arguments }}
+          load: true
+          push: false
+          tags: controle/${{ matrix.nom }}:ci
+          cache-from: type=gha,scope=${{ matrix.nom }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.nom }}
+
+      - name: Contrôler le contenu de l'image de l'API
+        if: matrix.nom == 'api'
+        run: |
+          trouves=$(docker run --rm --entrypoint sh controle/api:ci -c \
+            "find /srv -type f \( -name '*.pt' -o -name '*.pth' -o -name '*.onnx' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.dcm' -o -iname '*.zip' \) -print; test -e /srv/models && echo /srv/models; test -e /srv/comptes && echo /srv/comptes; true")
+          if [ -n "$trouves" ]; then
+            echo "L'image de l'API contient des fichiers interdits :"
+            echo "$trouves"
+            exit 1
+          fi
+
+      - name: Contrôler le contenu de l'image du site
+        if: matrix.nom == 'web'
+        run: |
+          trouves=$(docker run --rm --entrypoint sh controle/web:ci -c \
+            "find /usr/share/nginx/html -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.dcm' -o -iname '*.zip'; test -e /usr/share/nginx/html/assets/radios && echo /usr/share/nginx/html/assets/radios; true")
+          if [ -n "$trouves" ]; then
+            echo "L'image du site contient des radios ou des fichiers interdits :"
+            echo "$trouves"
+            exit 1
+          fi
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publier l'image (étiquette de version et latest)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexte }}
+          file: ${{ matrix.fichier }}
+          build-args: ${{ matrix.arguments }}
+          push: true
+          tags: |
+            ${{ matrix.image }}:${{ github.ref_name }}
+            ${{ matrix.image }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.description=${{ matrix.description }}
+          cache-from: type=gha,scope=${{ matrix.nom }}

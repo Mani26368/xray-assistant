@@ -67,6 +67,7 @@ Installation sans Docker et tests : voir [Installation](docs/installation.md).
 | [Installation](docs/installation.md) | Installer, tester et lancer l'application ; les routes de l'API |
 | [Application web](docs/application.md) | Connexion, accueil du service, espace de lecture, diagnostic et rapport PDF, données gardées ou non |
 | [Guide de démonstration](docs/demonstration.md) | Préparer, lancer, dérouler et nettoyer une démonstration avec les vrais modèles |
+| [Déployer sur un serveur](docs/deploiement.md) | Installer l'application avec les images publiées sur ghcr.io : modèles à part, premier compte, HTTPS, limites |
 | [Publier sur Hugging Face](docs/deploiement-huggingface.md) | Faire tourner l'application dans un seul conteneur sur un Space Hugging Face : étapes, secrets, limites |
 | [État du projet](docs/etat-du-projet.md) | Ce qui était prévu, ce qui est fait, ce qui reste, partie par partie |
 | [Les données](docs/donnees.md) | Les cinq jeux, leurs étiquettes, les corrections et les citations |
