@@ -20,8 +20,8 @@ LOG_PATH = Path(os.environ.get("PREDICTION_LOG", "logs/predictions.jsonl"))
 MAX_BYTES = 15 * 1024 * 1024
 # Écart-type des pixels, sur une échelle de 0 à 255, en dessous duquel une image est refusée comme
 # « uniforme ou vide ». Ce seuil est VOLONTAIREMENT TRÈS BAS : il ne doit jamais refuser une vraie radio,
-# seulement les images sans aucun contraste. Il n'a PAS été mesuré sur de vraies radios (à vérifier sur
-# Colab : plus petit écart-type de chaque type).
+# seulement les images sans aucun contraste.
+# Mesuré sur nos 13 792 images : minimum 7,5 ; une image unie vaut 0 ; mesure limitée à nos jeux de données.
 SEUIL_UNIFORME = 2.0
 
 app = FastAPI(title="Assistant IA multi-radiographies", version="0.1.0")

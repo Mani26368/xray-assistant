@@ -44,11 +44,23 @@ division par zéro.
 
 **Pourquoi 2 sur 255 ?** C'est un seuil prudent : il ne doit jamais refuser une vraie radio.
 - Une image réellement unie vaut 0. La compression JPEG ou un bruit de capteur ajoutent moins de 2.
-- Une radio a de l'anatomie, donc des zones claires et sombres : son écart-type devrait être de
-  plusieurs dizaines, bien au-dessus de 2.
-- Ce seuil est **volontairement très bas** et n'a **pas** été mesuré sur de vraies radios. Il doit être
-  vérifié par Fatouma sur Colab, en calculant le plus petit écart-type de chaque type de radio. C'est la
-  constante `SEUIL_UNIFORME` dans `app/main.py`.
+- Une radio a de l'anatomie, donc des zones claires et sombres : sur nos images, son écart-type est
+  d'au moins 7,5, bien au-dessus de 2.
+- Ce seuil est **volontairement très bas**. Mesuré sur nos 13 792 images : minimum 7,5 ; une image unie
+  vaut 0 ; mesure limitée à nos jeux de données. Il garde donc une marge de 3,7 fois sous la radio la
+  moins contrastée. C'est la constante `SEUIL_UNIFORME` dans `app/main.py`.
+
+| Type | Plus petit écart-type mesuré |
+| --- | --- |
+| Genou | **7,5** |
+| Os | 13,5 |
+| Colonne | 21,3 |
+| Dents | 36,1 |
+| Thorax | 43,1 |
+
+Ces minimums ont été calculés sur Colab, sur les images de nos jeux de données. Rien ne montre que des
+radios d'un autre hôpital ou d'un autre appareil resteraient aussi contrastées : voir les limites dans
+[Limites](limites.md).
 
 ## Le journal des prédictions
 
