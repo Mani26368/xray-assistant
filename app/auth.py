@@ -13,6 +13,8 @@ radiologues, ADM-0001… pour les administrateurs. On se connecte avec ce matric
 Créer un compte (le mot de passe est demandé au clavier, jamais en argument) :
     python -m app.auth ajouter --nom "Dr Ahmed Ali" --role medecin          -> RAD-0001
     python -m app.auth ajouter --nom "Administrateur" --role administrateur  -> ADM-0001
+    MOT_DE_PASSE_ADMIN=... python -m app.auth ajouter --nom "Administrateur" --role administrateur --mot-de-passe-env MOT_DE_PASSE_ADMIN
+                       (sans terminal, pour un service : le mot de passe vient d'une variable d'environnement)
     python -m app.auth liste
     python -m app.auth mot-de-passe RAD-0001
     python -m app.auth desactiver RAD-0001
@@ -311,12 +313,30 @@ def _demander_mot_de_passe() -> str:
         return premier
 
 
+def _mot_de_passe_depuis_variable(nom_variable: str) -> str | None:
+    """Mot de passe lu dans une variable d'environnement (secret d'un service), jamais affiché.
+
+    Renvoie None, après avoir écrit un message qui ne contient pas le mot de passe, s'il manque ou s'il est trop court.
+    """
+    valeur = os.environ.get(nom_variable, "")
+    if not valeur:
+        print(f"Variable {nom_variable} absente ou vide : le mot de passe doit être donné par cette variable.")
+        return None
+    if len(valeur) < LONGUEUR_MIN:
+        print(f"Le mot de passe de la variable {nom_variable} est trop court : {LONGUEUR_MIN} caractères au moins.")
+        return None
+    return valeur
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.auth", description="Gérer les comptes du personnel médical.")
     actions = parser.add_subparsers(dest="action", required=True)
     ajouter = actions.add_parser("ajouter", help="créer un compte (le matricule est donné selon le rôle)")
     ajouter.add_argument("--nom", required=True, help='nom affiché, par exemple "Dr Ahmed Ali"')
     ajouter.add_argument("--role", choices=ROLES, default="medecin")
+    ajouter.add_argument("--mot-de-passe-env", metavar="VARIABLE",
+                         help="lire le mot de passe dans cette variable d'environnement, sans le demander au clavier "
+                              "(pour un service sans terminal ; jamais en argument de la commande)")
     actions.add_parser("migrer", help="donner un matricule aux anciens comptes à identifiant libre")
     actions.add_parser("liste", help="lister les comptes")
     changer = actions.add_parser("mot-de-passe", help="changer un mot de passe")
@@ -343,9 +363,15 @@ def main(argv=None) -> int:
             return 0
         print("Donner son matricule à chaque personne : il remplace l'ancien identifiant pour se connecter.")
     elif args.action == "ajouter":
+        if args.mot_de_passe_env:
+            mot_de_passe = _mot_de_passe_depuis_variable(args.mot_de_passe_env)
+            if mot_de_passe is None:
+                return 1
+        else:
+            mot_de_passe = _demander_mot_de_passe()
         identifiant = prochain_matricule(comptes, args.role)
         comptes[identifiant] = {"nom": args.nom.strip(), "role": args.role,
-                                "mot_de_passe": hacher(_demander_mot_de_passe()), "actif": True}
+                                "mot_de_passe": hacher(mot_de_passe), "actif": True}
         print(f"Compte créé. Matricule : {identifiant} (à donner à {args.nom.strip()}).")
     elif identifiant not in comptes:
         print(f"Aucun compte {identifiant}.")

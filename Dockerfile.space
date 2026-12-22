@@ -1,0 +1,27 @@
+# Application complète (API + site) dans UN seul conteneur, pour un Space Hugging Face : port 7860.
+# Construire depuis la racine du dépôt (contexte = le dépôt, sans modèle ni donnée : voir .dockerignore) :
+#   docker build -f Dockerfile.space -t xray-space .
+# Essai local avec de faux modèles et une image légère (sans PyTorch) :
+#   docker build -f Dockerfile.space --build-arg REQUIREMENTS=requirements.txt -t xray-space .
+#   docker run --rm -p 7860:7860 -e MODELES_FACTICES=1 -e COOKIE_SECURE=0 \
+#       -e MOT_DE_PASSE_ADMIN=... -e MOT_DE_PASSE_RADIOLOGUE=... xray-space
+# Détails : docs/deploiement-huggingface.md. Les modèles ne sont jamais dans l'image : ils sont téléchargés
+# au démarrage depuis un dépôt privé. Les radiographies décoratives sont installées à la construction et ne
+# doivent jamais être publiées (ni dans Git, ni sur un registre d'images).
+FROM python:3.11-slim
+
+ARG REQUIREMENTS=requirements-api-torch.txt
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    COOKIE_SECURE=1 \
+    AUTH_REQUISE=1 \
+    MODULES_CONFIG=modules.torch.yaml \
+    HF_HOME=/home/user/.cache/huggingface
+
+WORKDIR /home/user/app
+COPY . /home/user/app
+RUN REQUIREMENTS="${REQUIREMENTS}" bash deploy/space/installer.sh
+
+USER 1000
+EXPOSE 7860
+CMD ["bash", "deploy/space/demarrer.sh"]
