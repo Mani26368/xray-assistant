@@ -24,21 +24,21 @@ def test_reload_sans_connexion_refuse(client):  # noqa: F811
 
 
 def test_reload_medecin_refuse(client):  # noqa: F811
-    connecter(client, "dr.test")
+    connecter(client, "RAD-0001")
     r = client.post("/reload")
     assert r.status_code == 403
     assert r.json()["detail"] == "Réservé aux administrateurs."
 
 
 def test_reload_administrateur_recharge(client):  # noqa: F811
-    connecter(client, "admin.test")
+    connecter(client, "ADM-0001")
     r = client.post("/reload")
     assert r.status_code == 200
     assert r.json() == {"status": "reloaded", "modules": MODULES}
 
 
 def test_reload_prend_en_compte_le_nouveau_fichier(client):  # noqa: F811
-    connecter(client, "admin.test")
+    connecter(client, "ADM-0001")
     texte = main.CONFIG_PATH.read_text(encoding="utf-8")
     main.CONFIG_PATH.write_text(texte.replace("version: v0-mock\n\nmodules", "version: v1-essai\n\nmodules", 1),
                                 encoding="utf-8")
@@ -48,7 +48,7 @@ def test_reload_prend_en_compte_le_nouveau_fichier(client):  # noqa: F811
 
 
 def test_reload_configuration_cassee_donne_500_et_garde_l_ancien_etat(client):  # noqa: F811
-    c = client_sans_exception(client, "admin.test")
+    c = client_sans_exception(client, "ADM-0001")
     avant = c.get("/modules").json()
     bon = main.CONFIG_PATH.read_text(encoding="utf-8")
     main.CONFIG_PATH.write_text("router: [pas une configuration", encoding="utf-8")
@@ -59,7 +59,7 @@ def test_reload_configuration_cassee_donne_500_et_garde_l_ancien_etat(client):  
 
 
 def test_reload_modele_absent_donne_500_et_garde_l_ancien_etat(client):  # noqa: F811
-    c = client_sans_exception(client, "admin.test")
+    c = client_sans_exception(client, "ADM-0001")
     avant = c.get("/modules").json()
     texte = main.CONFIG_PATH.read_text(encoding="utf-8")
     main.CONFIG_PATH.write_text(texte.replace("backend: mock", "backend: inconnu", 1), encoding="utf-8")
@@ -69,7 +69,7 @@ def test_reload_modele_absent_donne_500_et_garde_l_ancien_etat(client):  # noqa:
 
 
 def test_restaurer_succes(client):  # noqa: F811
-    connecter(client, "admin.test")
+    connecter(client, "ADM-0001")
     texte_v0 = main.CONFIG_PATH.read_text(encoding="utf-8")
     assert client.post("/reload").status_code == 200  # la version de départ entre dans l'historique
     main.CONFIG_PATH.write_text(texte_v0.replace("version: v0-mock\n\nmodules", "version: v1-essai\n\nmodules", 1),
@@ -86,7 +86,7 @@ def test_restaurer_succes(client):  # noqa: F811
 
 
 def test_restaurer_echec_donne_409_et_garde_l_etat(client):  # noqa: F811
-    connecter(client, "admin.test")
+    connecter(client, "ADM-0001")
     avant = client.get("/modules").json()
     texte = main.CONFIG_PATH.read_text(encoding="utf-8")
     entree = versions.noter("router: [pas une configuration", {"router": "casse", "modules": {}}, "rechargement")
@@ -98,5 +98,5 @@ def test_restaurer_echec_donne_409_et_garde_l_etat(client):  # noqa: F811
 
 
 def test_restaurer_medecin_refuse(client):  # noqa: F811
-    connecter(client, "dr.test")
+    connecter(client, "RAD-0001")
     assert client.post("/versions/abcd/restaurer").status_code == 403
