@@ -16,8 +16,15 @@ function afficher(id, texte) {
 async function initialiser() {
   $("logo-porte").replaceWith(icone("logo"));
   appliquerRadios().then((credits) => {
-    const c = credits.colonne;
-    if (c) $("credit-fond").textContent = `Image de fond : ${c.titre}, ${c.auteur}, ${c.licence}`;
+    // Le crédit s'affiche seulement si l'image de fond s'est vraiment chargée.
+    const c = credits.thorax;
+    const img = document.querySelector(".porte-fond img");
+    if (!c || !img) return;
+    const afficherCredit = () => {
+      $("credit-fond").textContent = `Image de fond : ${c.titre}, ${c.auteur}, ${c.licence}`;
+    };
+    if (img.complete && img.naturalWidth > 0) afficherCredit();
+    else img.addEventListener("load", afficherCredit, { once: true });
   });
   const session = await lireSession();
   if (session) {

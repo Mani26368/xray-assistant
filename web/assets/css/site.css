@@ -1278,3 +1278,10 @@ body.theme-clair .etapes-parcours li { background: #fff; }
 .nb-erreur { font: 600 0.8rem var(--mono); color: var(--ambre); background: var(--ambre-fond); padding: 3px 8px; border-radius: 999px; }
 @media (max-width: 1000px) { #vue-qualite .graphiques { grid-template-columns: minmax(0, 1fr); } }
 #types-analyses .repartition-ligne { grid-template-columns: 80px minmax(0, 1fr) 40px 110px; }
+
+/* porte d'entrée : fond = radio du thorax de face, nette et centrée, avec le même voile sombre.
+   Sans image (clone sans radios de décor), le fond reste sombre et uni. */
+.porte-fond img { left: 50%; right: auto; top: 0; width: auto; height: 100%; max-width: 100%; transform: translateX(-50%); object-fit: contain; object-position: 50% 50%; filter: grayscale(1);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.porte-fond.avec-image img { opacity: 0.75; object-position: 50% 50%; }
+@media (max-width: 760px) { .porte-fond img { left: 50%; right: auto; transform: translateX(-50%); } }
