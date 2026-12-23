@@ -4,6 +4,13 @@
 
 # Publier l'application sur Hugging Face Spaces
 
+> **À lire d'abord : ce guide n'a pas été utilisé.** Hugging Face demande maintenant un abonnement payant pour les
+> Spaces de type Docker (le bouton « Docker » est grisé avec la mention « Paid » pour un compte gratuit). Le Space
+> n'a donc **jamais été créé**. Ce guide est prêt mais **n'a jamais été exécuté de bout en bout** : la construction
+> du Space et le téléchargement des modèles depuis le dépôt privé n'ont pas été testés. Pour la démonstration, on
+> utilise plutôt l'application en local, rendue accessible par un tunnel :
+> [Démonstration par tunnel public](deploiement.md#démonstration-par-tunnel-public).
+
 Démonstration technique, non clinique. **Patients fictifs uniquement.**
 
 Cette page est pour la personne qui déploie. Elle explique comment faire tourner toute l'application (l'API et le
