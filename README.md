@@ -1,96 +1,124 @@
 # Assistant IA multi-radiographies
 
-Un assistant qui aide le médecin à lire une radiographie. Il reconnaît le type de radio
-(thorax, os, genou, colonne ou dents), l'envoie au modèle spécialisé de ce type, puis affiche
-le résultat avec un score de confiance et une carte de chaleur.
+Un assistant qui aide le médecin à lire une radiographie. Il reconnaît le type de radio (thorax, os,
+genou, colonne ou dents), l'envoie au modèle spécialisé de ce type, puis affiche un résultat, un score
+de confiance et une carte qui montre la zone regardée par le modèle.
 
-> **Démonstration technique, non clinique.** Le système ne pose pas de diagnostic.
-> Le médecin garde toujours la décision.
+Projet du cours « Déploiement de modèles IA », Master 2 Intelligence Artificielle et Modélisation des
+Données, Université de Djibouti, 2026-2027. Encadrant : Pr Engelbert MEPHU.
 
-Projet de groupe du cours « Déploiement de modèles IA » (M2 IAMD, Université de Djibouti), équipe de 4.
+> **Démonstration technique, non clinique.** Le système ne pose pas de diagnostic et ne doit servir à
+> soigner personne. Le médecin garde toujours la décision.
 
-## Comment ça marche
+**À lire en premier :** [le rapport](rapport/rapport.pdf) et [la présentation](rapport/presentation.pptx).
 
+## Le projet en bref
+
+Un modèle entraîné dans un notebook ne suffit pas : un médecin ne peut pas s'en servir. Ce projet va des
+données jusqu'à une application utilisable, capable d'expliquer ses réponses, de refuser une image
+qu'elle ne connaît pas et de changer de modèle sans s'arrêter.
+
+```mermaid
+flowchart LR
+    A[Radiographie] --> B["Contrôle de l'image"]
+    B --> C{Routeur}
+    C --> D[Modèle thorax]
+    C --> E[Modèle os]
+    C --> F[Modèle genou]
+    C --> G[Modèle colonne]
+    C --> H[Modèle dents]
+    D & E & F & G & H --> I["Résultat, confiance, carte Grad-CAM"]
+    C -->|"confiance sous 60 %"| J["Type inconnu : refus de répondre"]
+    I --> K[Le médecin décide]
 ```
-Image ──> API ──> Routeur ──┬──> Modèle thorax ──┐
-                            ├──> Modèle os ──────┤
-                            ├──> Modèle genou ───┼──> Résultat + confiance + carte de chaleur
-                            ├──> Modèle colonne ─┤
-                            └──> Modèle dents ───┘
-                            │
-                            └──> « type inconnu » si le routeur n'est pas sûr (confiance < 60 %)
-```
 
-| Type | Réponse du modèle |
+Chaque type de radio a son propre modèle. On peut donc en améliorer un, ou en ajouter un, sans toucher
+aux autres.
+
+## Les résultats
+
+Tous les modèles sont des ResNet18 pré-entraînés, adaptés à 13 792 radiographies issues de cinq jeux publics.
+La baseline est le score d'un modèle qui ne regarde pas l'image.
+
+| Modèle | Ce qu'il répond | Images de test | F1 macro | Baseline |
+| --- | --- | --- | --- | --- |
+| Routeur | Le type de radio, ou « autre » | 634 | 0,998 | – |
+| Colonne | Normale, spondylolisthésis ou scoliose | 51 | 0,901 | 0,236 |
+| Thorax | Normal ou tuberculose | 99 | 0,858 | 0,336 |
+| Genou | Gravité de l'arthrose, en 3 niveaux | 1 656 | 0,755 | 0,241 |
+| Os | Fracture ou pas de fracture | 600 | 0,717 | 0,452 |
+| Dents | Oui ou non pour 5 problèmes | 34 | 0,560 | 0,385 |
+
+Les groupes de test sont petits et chaque type vient d'une seule source : ces scores ne disent pas ce que
+le système vaudrait dans un autre hôpital. Voir [les résultats détaillés](reports/README.md) et
+[les limites](docs/limites.md).
+
+## La chaîne MLOps
+
+| Besoin | Réponse du projet |
 | --- | --- |
-| Thorax | Normal ou tuberculose |
-| Os | Fracture ou pas de fracture |
-| Genou | Gravité de l'arthrose, en 3 niveaux |
-| Colonne | Normale, spondylolisthésis (vertèbre qui a glissé) ou scoliose (colonne tordue) |
-| Dents | Oui ou non pour chacun des 5 problèmes : carie, dent incluse, infection, dent fracturée, couronne ou racine détruite (« saine » si aucun) |
+| Versionner | Git pour le code, DVC pour les données, MLflow pour les 9 versions des modèles |
+| Tester | 173 tests et trois contrôles GitHub Actions à chaque pull request |
+| Déployer | API FastAPI et application web dans Docker, images publiées sur ghcr.io |
+| Surveiller | Journal de chaque analyse, tableau de bord et avis des médecins |
+| Revenir en arrière | Changement de version depuis l'application, sans redémarrage |
 
-Un modèle par type plutôt qu'un seul modèle pour tout : on peut ajouter ou remplacer un
-modèle sans toucher aux autres.
+## Essayer l'application
 
-## Démarrage rapide
+Il faut Git et Docker. Le mode ci-dessous utilise des modèles factices : l'interface fonctionne, mais les
+réponses n'ont aucun sens médical.
 
 ```bash
 git clone https://github.com/Mani26368/xray-assistant.git
 cd xray-assistant
+docker compose up --build -d
+docker compose exec api python -m app.auth ajouter --nom "Administrateur" --role administrateur
 ```
 
-**Mode factice** (faux modèles, pour essayer l'application sans rien télécharger) :
+La dernière commande demande un mot de passe et affiche un matricule. Ouvrir ensuite
+http://localhost:8080 pour se connecter.
 
-```bash
-docker compose up --build
-```
+Les vrais modèles ne sont pas dans Git. Pour les utiliser, voir
+[Installation](docs/installation.md#utiliser-les-vrais-modèles).
 
-**Mode vrais modèles** :
+## Le dépôt
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.torch.yml up --build
-```
-
-Les vrais modèles sont sur le Drive de l'équipe : il faut les copier dans le dossier `models/` avant de
-lancer cette commande (liste des fichiers dans [Installation](docs/installation.md#utiliser-les-vrais-modèles)).
-Les fichiers `.pt` ne sont jamais dans Git.
-
-Puis ouvrir http://localhost:8080 (application web interne : connexion, analyse, diagnostic et rapport PDF),
-http://localhost:8501 (interface Streamlit) ou http://localhost:8000/docs (API).
-Il faut un compte pour se connecter : pour créer le premier, voir [Application web](docs/application.md#lancer).
-Installation sans Docker et tests : voir [Installation](docs/installation.md).
-
-## Documentation
-
-| Page | Ce qu'on y trouve |
+| Dossier | Contenu |
 | --- | --- |
-| [Installation](docs/installation.md) | Installer, tester et lancer l'application ; les routes de l'API |
-| [Application web](docs/application.md) | Connexion, accueil du service, espace de lecture, diagnostic et rapport PDF, données gardées ou non |
-| [Guide de démonstration](docs/demonstration.md) | Préparer, lancer, dérouler et nettoyer une démonstration avec les vrais modèles |
-| [Déployer sur un serveur](docs/deploiement.md) | Installer l'application avec les images publiées sur ghcr.io : modèles à part, premier compte, HTTPS, limites |
-| [Publier sur Hugging Face](docs/deploiement-huggingface.md) | Faire tourner l'application dans un seul conteneur sur un Space Hugging Face : étapes, secrets, limites |
-| [État du projet](docs/etat-du-projet.md) | Ce qui était prévu, ce qui est fait, ce qui reste, partie par partie |
-| [Les données](docs/donnees.md) | Les cinq jeux, leurs étiquettes, les corrections et les citations |
-| [Reproduire les données](docs/reproduire-donnees.md) | Télécharger et ranger chaque jeu, pas à pas |
-| [Le pipeline](docs/pipeline.md) | DVC : inventaire, découpage sans fuite, jeu du routeur |
-| [Le routeur](docs/routeur.md) | Le modèle qui reconnaît le type de radio : méthode, résultats, limites |
-| [Les modèles spécialisés](docs/modeles.md) | Préparer les images, entraîner et évaluer un modèle par type |
-| [L'API](docs/api.md) | Les routes, des exemples de réponses, les images refusées et le journal |
-| [Le format des modèles](docs/format-modeles.md) | Ce que contient un fichier `model.pt`, et comment la version est calculée |
-| [Changer de version](docs/retour-en-arriere.md) | Passer d'une version de modèle à l'autre, ou revenir en arrière, sans reconstruire |
-| [Limites](docs/limites.md) | Ce que le projet ne garantit pas |
-| [Contribuer](CONTRIBUTING.md) | Règles de travail, organisation du dépôt, vérifications automatiques |
+| `rapport/` | Le rapport et la présentation |
+| `app/` | L'API : contrôle de l'image, routeur, modèles, Grad-CAM, connexion |
+| `web/` | L'application web du médecin et de l'administrateur |
+| `ui/` | Une interface Streamlit, pour le développement |
+| `scripts/`, `dvc.yaml` | La préparation des données |
+| `training/`, `notebooks/` | L'entraînement et l'évaluation des modèles |
+| `mlops/` | L'enregistrement des versions dans MLflow |
+| `reports/`, `metrics/` | Les scores des modèles |
+| `tests/` | Les tests automatiques |
+| `docs/` | La documentation |
 
-## État d'avancement
+## La documentation
 
-| Brique | État |
+- **Utiliser :** [Installation](docs/installation.md) · [Application web](docs/application.md) ·
+  [Guide de démonstration](docs/demonstration.md) · [API](docs/api.md)
+- **Données et modèles :** [Les données](docs/donnees.md) ·
+  [Reproduire les données](docs/reproduire-donnees.md) · [Pipeline](docs/pipeline.md) ·
+  [Routeur](docs/routeur.md) · [Modèles spécialisés](docs/modeles.md)
+- **Versions et déploiement :** [Versions](docs/versions.md) ·
+  [Format des modèles](docs/format-modeles.md) · [Retour en arrière](docs/retour-en-arriere.md) ·
+  [Déployer sur un serveur](docs/deploiement.md) · [Hugging Face](docs/deploiement-huggingface.md)
+- **Suivi :** [État du projet](docs/etat-du-projet.md) · [Limites](docs/limites.md) ·
+  [Plan de départ](docs/presentation_architecture.md) · [Contribuer](CONTRIBUTING.md)
+
+## L'équipe
+
+| Membre | Partie |
 | --- | --- |
-| API, interface, Docker, tests, CI | Fonctionnent avec des faux modèles |
-| Données : téléchargement, inventaire, découpage sans fuite (DVC) | Terminé |
-| Routeur | Entraîné (F1 macro 0,9974 sur le test) et branché dans l'API |
-| Modèles spécialisés | Scripts de préparation, d'entraînement et d'évaluation en place ; entraînement en cours |
+| Fatouma Soubere Mahamoud | Données et routeur |
+| Kadiga Ali Ahmed | Modèles spécialisés, Grad-CAM |
+| Mako Mohamed Aden | Architecture, API, Docker, application web |
+| Madina Ali Banoita | Versions, tests, rapport |
 
-## Licence
+## Licences
 
-Code : tous droits réservés, voir [LICENSE](LICENSE).
-Les jeux de données ont leurs propres licences : voir [Les données](docs/donnees.md#citations).
+- **Le code :** tous droits réservés, consultation uniquement. Voir [LICENSE](LICENSE).
+- **Les données :** chaque jeu garde la licence de ses auteurs. Voir [LICENCES-DONNEES.md](LICENCES-DONNEES.md).

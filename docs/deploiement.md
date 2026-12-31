@@ -71,6 +71,51 @@ envoyé qu'en HTTPS. Sans HTTPS, **la connexion ne marchera pas** : pour un simp
 **6. Mettre à jour.** Changer `VERSION` puis `docker compose -f docker-compose.deploiement.yml up -d` : les images de
 cette version sont téléchargées. `models/`, `logs/` et `comptes/` restent sur le serveur.
 
+## Démonstration par tunnel public
+
+Les hébergeurs gratuits (Render, Koyeb) n'offrent que 512 Mo de mémoire et 0,1 processeur : c'est trop peu pour
+PyTorch et six modèles. Et le Space Hugging Face de type Docker est payant. Pour une démonstration, l'application
+tourne donc **sur le PC**, avec les vrais modèles, et un tunnel Cloudflare gratuit la rend accessible sur internet.
+Ce n'est **pas une mise en ligne permanente**.
+
+1. **Préparer.** Docker Desktop ouvert, les modèles dans `models/` (voir
+   [Guide de démonstration](demonstration.md)), `cloudflared` installé.
+2. **Installer les radios de décor**, avant de construire le site (elles sont copiées dans l'image du site) :
+
+   ```bash
+   python scripts/images_site.py --source commons
+   ```
+
+3. **Lancer l'application avec les vrais modèles**, puis attendre `(healthy)` :
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.torch.yml up --build -d
+   docker compose -f docker-compose.yml -f docker-compose.torch.yml ps
+   ```
+
+   Si les radios ont été installées après la construction, reconstruire le site :
+   `docker compose -f docker-compose.yml -f docker-compose.torch.yml up --build -d web`.
+4. **Ouvrir le tunnel** dans une fenêtre à part :
+
+   ```bash
+   cloudflared tunnel --protocol http2 --url http://localhost:8080
+   ```
+
+   Le protocole `http2` est nécessaire quand le réseau bloque QUIC (le protocole par défaut). La commande affiche
+   une adresse en `https://….trycloudflare.com` : c'est l'adresse à donner.
+5. **Créer le premier compte** comme dans le [Guide de démonstration](demonstration.md), partie 3.
+
+À savoir :
+
+- L'adresse `trycloudflare.com` **change à chaque lancement** du tunnel.
+- Elle ne marche **que tant que le PC et la fenêtre du tunnel restent ouverts**.
+- **Patients fictifs et radios publiques seulement** : les images envoyées passent par les serveurs de Cloudflare.
+- Les radios de décor ne sont jamais dans Git et ne doivent jamais être publiées.
+
+**À la fin :** arrêter le tunnel (Ctrl+C dans sa fenêtre), puis `docker compose down` (avec les mêmes fichiers `-f`
+qu'au lancement) et supprimer le dossier `web/assets/radios`. Le guide de démonstration détaille le nettoyage
+complet (image du site, cache de construction).
+
 ## Ce qu'on garde sur le serveur
 
 | Dossier | Contenu | Sauvegarde |
@@ -83,11 +128,13 @@ Les journaux notent le matricule du médecin, une empreinte de l'image et les r�
 
 ## Ce qui n'est pas fait
 
+- **Pas de mise en ligne permanente** : la démonstration par tunnel s'arrête avec le PC.
 - **Pas de HTTPS fourni** : il faut le proxy et le certificat (étape 5).
 - **Pas de sauvegarde automatique** de `logs/` et de `comptes/`.
 - **Pas de déploiement automatique** : le workflow publie les images, il ne les installe pas sur un serveur.
 - **Rien d'essayé sur un vrai serveur ni avec les vrais modèles** : le fichier `docker-compose.deploiement.yml` a été
   essayé en local avec des images de même nom construites à la main, en mode factice (santé, site, API cachée,
-  création du premier compte). Aucune image n'a encore été publiée sur ghcr.io.
+  création du premier compte). Les images de la version v1.0.0 sont publiées sur ghcr.io ; l'installation sur un serveur
+  n'a pas été essayée.
 - **Pas de mise à l'échelle** : une seule API, des sessions gardées en mémoire (un redémarrage déconnecte tout le monde).
 - **Pas de vraies radios ni de vrais patients** : l'application est une démonstration, non clinique.
