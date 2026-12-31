@@ -38,9 +38,9 @@ installé :
 
 | Ce qui est présent | Résultat |
 | --- | --- |
-| `requirements-dev.txt` seul (comme le premier job de la CI) | 18 tests passent, 5 fichiers de tests sont ignorés |
-| avec PyTorch, sans `models/router.pt` | 52 tests passent, 7 sont ignorés |
-| avec PyTorch et `models/router.pt` | 59 tests passent |
+| `requirements-dev.txt` seul (comme le premier job de la CI) | les fichiers de tests qui demandent PyTorch sont ignorés |
+| avec PyTorch, sans modèle dans `models/` | 173 tests : 162 passent, 11 sont ignorés (routeur absent, MLflow non installé) |
+| avec PyTorch et les fichiers du routeur | quelques tests de plus, un par fichier de routeur présent |
 
 ## Lancer l'application
 

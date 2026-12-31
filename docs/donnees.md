@@ -106,6 +106,16 @@ Ces chiffres viennent de l'inventaire (`scripts/inventaire.py`), qui produit
 - **Ce qu'on n'utilise pas :** le dossier `Dental OPG (Object Detection)`, et en particulier
   ses images augmentées (des copies retournées ou tournées des originales).
 
+## Classe autre du routeur (MedMNIST+)
+
+- **Ce que c'est :** des images médicales qui ne sont pas une de nos radios. Trois fichiers de
+  MedMNIST+ en 224 × 224 : `organcmnist` (scanner), `breastmnist` (échographie) et `retinamnist`
+  (fond de l'œil).
+- **Combien :** 900 images, tirées au sort (graine 42) : 200 pour l'entraînement, 50 pour la validation
+  et 50 pour le test dans chaque fichier. Elles s'ajoutent aux 13 792 radiographies.
+- **À quoi elles servent :** apprendre au routeur v2 à refuser ce qui n'est pas une de nos radios
+  ([Le routeur](routeur.md)).
+
 ## Contrôle des images : abîmées et doublons
 
 Le notebook `notebooks/03_controle_images.ipynb` a vérifié le contenu de chaque image, et
@@ -126,6 +136,8 @@ Le notebook `notebooks/03_controle_images.ipynb` a vérifié le contenu de chaqu
 
 ## Citations
 
+Les licences et les sources sont dans [LICENCES-DONNEES.md](../LICENCES-DONNEES.md).
+
 - Jaeger S. et al., 2014. *Two public chest X-ray datasets for computer-aided screening of
   pulmonary diseases.* Quantitative Imaging in Medicine and Surgery.
   doi:10.3978/j.issn.2223-4292.2014.11.20
@@ -136,3 +148,5 @@ Le notebook `notebooks/03_controle_images.ipynb` a vérifié le contenu de chaqu
 - Fraiwan M. et al., 2022. *Using deep transfer learning to detect scoliosis and
   spondylolisthesis from x-ray images.* PLoS One. doi:10.1371/journal.pone.0267851
 - *Dental OPG XRAY Dataset*, Mendeley Data. doi:10.17632/c4hhrkxytw
+- Yang J. et al., 2023. *MedMNIST v2: A large-scale lightweight benchmark for 2D and 3D biomedical image
+  classification.* Scientific Data. doi:10.1038/s41597-022-01721-8

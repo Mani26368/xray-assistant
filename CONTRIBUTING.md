@@ -5,7 +5,9 @@
 ## Règles de travail
 
 - **Aucune radio dans Git.** Le dossier `data/` est ignoré, et la CI bloque toute image ajoutée
-  par erreur. Les données circulent par Drive, vérifiées par leur empreinte SHA256.
+  par erreur. Les données circulent par Drive, vérifiées par leur empreinte SHA256. Seule exception : le
+  rapport et la présentation (`rapport/`) contiennent quelques radios d'illustration sous licence libre,
+  créditées dans [LICENCES-DONNEES.md](LICENCES-DONNEES.md).
 - **Pas de modèle dans Git.** Le dossier `models/` est ignoré. Les modèles passent par Drive et
   le registre MLflow ; seules leurs métriques vont dans `metrics/`.
 - On travaille sur une branche, puis on fusionne dans `main` par pull request, une fois les
@@ -33,6 +35,7 @@
 | `ui/` | L'interface Streamlit |
 | `tests/` | Les tests automatiques |
 | `.github/workflows/` | Les vérifications lancées à chaque pull request |
+| `rapport/` | Le rapport et la présentation |
 | `docs/` | La documentation et la présentation de l'architecture |
 | `notebooks/` | L'exploration des données et l'entraînement du routeur |
 | `scripts/` | Les scripts du pipeline de données |
