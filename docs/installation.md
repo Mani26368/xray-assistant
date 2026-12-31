@@ -6,6 +6,8 @@
 
 Comment récupérer le code, l'installer, le tester et lancer l'application.
 
+**Pour seulement essayer l'application**, une commande suffit : voir [Essayer l'application](essayer.md).
+
 ## Ce qu'il faut sur la machine
 
 - Git
@@ -39,7 +41,7 @@ installé :
 | Ce qui est présent | Résultat |
 | --- | --- |
 | `requirements-dev.txt` seul (comme le premier job de la CI) | les fichiers de tests qui demandent PyTorch sont ignorés |
-| avec PyTorch, sans modèle dans `models/` | 173 tests : 162 passent, 11 sont ignorés (routeur absent, MLflow non installé) |
+| avec PyTorch, sans modèle dans `models/` | 179 tests : 168 passent, 11 sont ignorés (routeur absent, MLflow non installé) |
 | avec PyTorch et les fichiers du routeur | quelques tests de plus, un par fichier de routeur présent |
 
 ## Lancer l'application
@@ -94,7 +96,9 @@ temps de réponse).
 
 ## Utiliser les vrais modèles
 
-Les modèles ne sont pas dans Git. Les récupérer sur le Drive de l'équipe et les copier ainsi :
+Les modèles ne sont pas dans l'historique Git. `docker-compose.demo.yml` les télécharge tout seul
+([Essayer l'application](essayer.md)). Pour les installer à la main, les récupérer sur le Drive de l'équipe et
+les copier ainsi :
 
 ```
 models/router_v2.pt            Drive : xray-projet/models/router_v2.pt

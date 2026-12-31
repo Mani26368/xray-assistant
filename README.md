@@ -58,28 +58,26 @@ le système vaudrait dans un autre hôpital. Voir [les résultats détaillés](r
 | Besoin | Réponse du projet |
 | --- | --- |
 | Versionner | Git pour le code, DVC pour les données, MLflow pour les 9 versions des modèles |
-| Tester | 173 tests et trois contrôles GitHub Actions à chaque pull request |
+| Tester | Plus de 170 tests et trois contrôles GitHub Actions à chaque pull request |
 | Déployer | API FastAPI et application web dans Docker, images publiées sur ghcr.io |
 | Surveiller | Journal de chaque analyse, tableau de bord et avis des médecins |
 | Revenir en arrière | Changement de version depuis l'application, sans redémarrage |
 
 ## Essayer l'application
 
-Il faut Git et Docker. Le mode ci-dessous utilise des modèles factices : l'interface fonctionne, mais les
-réponses n'ont aucun sens médical.
+Il faut Git et Docker. Une seule commande lance l'application complète, avec les vrais modèles :
 
 ```bash
 git clone https://github.com/Mani26368/xray-assistant.git
 cd xray-assistant
-docker compose up --build -d
-docker compose exec api python -m app.auth ajouter --nom "Administrateur" --role administrateur
+docker compose -f docker-compose.demo.yml up --build
 ```
 
-La dernière commande demande un mot de passe et affiche un matricule. Ouvrir ensuite
-http://localhost:8080 pour se connecter.
+Le premier lancement est long : il installe PyTorch et télécharge les modèles. À la fin, le terminal affiche
+l'adresse, les matricules et un mot de passe créé sur votre ordinateur.
 
-Les vrais modèles ne sont pas dans Git. Pour les utiliser, voir
-[Installation](docs/installation.md#utiliser-les-vrais-modèles).
+[Le guide pas à pas](docs/essayer.md) donne aussi des radiographies d'exemple et les solutions aux problèmes
+courants. Pour développer, avec ou sans Docker, voir [Installation](docs/installation.md).
 
 ## Le dépôt
 
@@ -98,7 +96,7 @@ Les vrais modèles ne sont pas dans Git. Pour les utiliser, voir
 
 ## La documentation
 
-- **Utiliser :** [Installation](docs/installation.md) · [Application web](docs/application.md) ·
+- **Utiliser :** [Essayer](docs/essayer.md) · [Installation](docs/installation.md) · [Application web](docs/application.md) ·
   [Guide de démonstration](docs/demonstration.md) · [API](docs/api.md)
 - **Données et modèles :** [Les données](docs/donnees.md) ·
   [Reproduire les données](docs/reproduire-donnees.md) · [Pipeline](docs/pipeline.md) ·
