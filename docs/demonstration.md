@@ -4,6 +4,9 @@
 
 # Guide de démonstration
 
+**Le plus simple, sur un ordinateur neuf :** [une seule commande](essayer.md), sans modèle à copier ni compte à
+créer. La page ci-dessous est le guide complet, étape par étape.
+
 Démonstration technique, non clinique. Le médecin garde la décision.
 
 Ce guide dit quoi préparer, quoi lancer, quoi montrer et quoi nettoyer après. Il ne répète pas les autres

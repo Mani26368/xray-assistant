@@ -1,0 +1,56 @@
+name: Essai sur une machine neuve
+
+# Refait exactement ce que fait une personne qui découvre le projet (docs/essayer.md) : une seule commande,
+# sur une machine vide, avec les vrais modèles téléchargés depuis la version modeles-v1. Puis connexion et analyse.
+on:
+  pull_request:
+    paths:
+      - "docker-compose.demo.yml"
+      - "app/**"
+      - "web/**"
+      - "Dockerfile"
+      - "requirements*.txt"
+      - "modules.torch.yaml"
+      - ".github/workflows/essai-machine-neuve.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lancer l'application
+        run: docker compose -f docker-compose.demo.yml up --build -d
+
+      - name: Attendre l'affichage du mot de passe
+        run: |
+          for i in $(seq 1 60); do
+            docker compose -f docker-compose.demo.yml logs api | grep -q "EST PRÊTE" && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Se connecter et analyser une radiographie
+        run: |
+          mdp=$(docker compose -f docker-compose.demo.yml logs --no-log-prefix api | sed -n 's/.*Mot de passe   : \([^ ]*\).*/\1/p' | tail -1)
+          curl -fsS -c session.txt -H "Content-Type: application/json" \
+            -d "{\"identifiant\": \"RAD-0001\", \"mot_de_passe\": \"$mdp\"}" http://localhost:8080/api/auth/connexion
+          curl -fsSL -o /tmp/radios.zip https://github.com/Mani26368/xray-assistant/releases/download/modeles-v1/radios-exemples.zip
+          unzip -q /tmp/radios.zip -d /tmp/radios
+          curl -fsS -b session.txt -F "file=@/tmp/radios/a-analyser/04_genou_arthrose_severe.png" \
+            http://localhost:8080/api/predict | tee /tmp/reponse.json | head -c 400
+          python3 -c "import json; r = json.load(open('/tmp/reponse.json')); assert (r['radio_type'], r['label']) == ('genou', 'kl_3_4'), r['label']; assert r['model_version'].startswith('genou-epoque5'), r['model_version']"
+          curl -fsS http://localhost:8080/assets/radios/credits.json > /dev/null
+
+      - name: Journal (en cas d'échec)
+        if: failure()
+        run: docker compose -f docker-compose.demo.yml logs --no-log-prefix api
+
+      - name: Arrêter
+        if: always()
+        run: docker compose -f docker-compose.demo.yml down -v

@@ -1,0 +1,45 @@
+# Essayer l'application complète, avec les vrais modèles, sur un ordinateur neuf. Une seule commande :
+#   docker compose -f docker-compose.demo.yml up --build
+# Le terminal affiche à la fin l'adresse, les matricules et le mot de passe (docs/essayer.md).
+# Port 8080 déjà pris : WEB_PORT=8090 docker compose -f docker-compose.demo.yml up --build
+# Les modèles et les comptes sont gardés dans des volumes Docker. Tout effacer :
+#   docker compose -f docker-compose.demo.yml down -v
+name: xray-demo
+services:
+  api:
+    build: .
+    command: ["python", "-m", "app.demonstration"]
+    environment:
+      - MODULES_CONFIG=modules.torch.yaml
+      - AUTH_REQUISE=1
+      - WEB_PORT=${WEB_PORT:-8080}
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - modeles:/srv/models
+      - comptes:/srv/comptes
+      - journal:/srv/logs
+      - radios:/srv/radios
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 7200s   # le premier démarrage télécharge les modèles : long avec une connexion lente
+
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"   # visible seulement depuis cet ordinateur
+    volumes:
+      - radios:/usr/share/nginx/html/assets/radios:ro
+    logging:
+      driver: none          # le terminal reste lisible
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  modeles:
+  comptes:
+  journal:
+  radios:

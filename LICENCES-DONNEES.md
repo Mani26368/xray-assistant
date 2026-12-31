@@ -41,6 +41,12 @@ Quelques radiographies servent d'illustration dans `rapport/`. Toutes sont sous 
 
 Les patients qui apparaissent dans les captures de l'application sont fictifs.
 
+## Les images d'exemple
+
+L'archive `radios-exemples.zip`, publiée avec les modèles (version `modeles-v1`), contient quelques
+radiographies à essayer et les images de décor du site. Elles viennent des mêmes sources libres ; la liste et
+les licences sont dans son fichier `LISEZMOI.txt`. Aucune image de la NLM n'y figure.
+
 ## Comment citer les jeux
 
 - Jaeger S., Candemir S., Antani S. et al. (2014). *Two public chest X-ray datasets for computer-aided
